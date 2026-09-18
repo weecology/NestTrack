@@ -1,8 +1,8 @@
 {
   "schema_version": "0.1.0",
 
-  "sequence_id": "SEQ-JOULE-2026-0142",
-  "site": "Joule Colony",
+  "sequence_id": "Joule_2026_7",
+  "site": "Joule",
   "season": 2026,
   "crs": "EPSG:4326",
 
@@ -11,9 +11,12 @@
     "lat": 25.51203
   },
 
-  "sampling": {
-    "strategy": "nest_candidate",
-    "note": "nest_candidate = a bird was detected repeatedly at this location across flights. control = a bird was detected here only once. The queue serves an equal number of each so annotators cannot infer the answer from the fact that they were shown the location."
+  "source": {
+    "sample_id": 7,
+    "nest_id": 142,
+    "species": "Great Egret",
+    "lat": 25.51203,
+    "long": -80.81447
   },
 
   "verdict": {
