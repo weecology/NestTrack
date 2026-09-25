@@ -25,11 +25,10 @@ export default function Annotate() {
       }
 
       const data: Sequence = await response.json();
-      console.log(data)
 
       setSelectedSequence(data);
     } catch (error) {
-      console.error("Error loading sequence:", error);
+      console.error("Error loading sequence: " + sequenceId, error);
     }
   };
 

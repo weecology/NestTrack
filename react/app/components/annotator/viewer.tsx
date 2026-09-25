@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Sequence } from "~/types/sequence";
 
 interface ViewerProps {
@@ -16,8 +16,38 @@ export function Viewer({sequence} : ViewerProps) {
   );
   }
 
+
+
   const [frameIndex, setFrameIndex] = useState(0);
   const frame = sequence.frames[frameIndex];
+
+  
+  // Arrow Key Control
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "ArrowLeft") {
+        setFrameIndex((i) => Math.max(0, i - 1));
+      }
+
+      if (event.key === "ArrowRight") {
+        setFrameIndex((i) =>
+          Math.min(sequence.frames.length - 1, i + 1)
+        );
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [sequence.frames.length]);
+
+
+  // Reset Frame Index
+  useEffect(() => {
+    setFrameIndex(0);
+  }, [sequence?.sequence_id]);
 
   return (
     <div className="flex h-full flex-col justify-start p-4">
