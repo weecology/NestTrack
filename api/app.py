@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 
 from flask import Flask, abort
+from flask_cors import CORS
 
 # data/ sits next to api/, one level up from this file. Building the path
 # from this file's location means the app runs from any working directory.
@@ -12,7 +13,7 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 SEQUENCE_ID = re.compile(r"[A-Za-z0-9]+_[0-9]{4}_[0-9]+")
 
 app = Flask(__name__)
-
+CORS(app)
 
 @app.get("/api/sequences/<sequence_id>")
 def get_sequence(sequence_id):
