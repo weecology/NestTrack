@@ -1,3 +1,5 @@
+import { NavLink } from "react-router";
+
 export function Welcome() {
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-16">
@@ -15,8 +17,15 @@ export function Welcome() {
           notes, and export cleaner labeled data for future analysis or
           modeling.
         </p>
-
         <div className="mt-8 flex justify-center gap-4">
+          <NavLink
+              to="/annotate"
+              className="rounded-lg bg-gray-900 px-5 py-3 font-medium text-white transition hover:bg-gray-700 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-200"
+            >
+              View Sequences  
+          </NavLink>
+        </div>
+        <div className="mt-4 flex justify-center gap-4">
           <a
             href="https://github.com/JolinaJ/NestTrack"
             target="_blank"
