@@ -2,14 +2,19 @@ import json
 import re
 from pathlib import Path
 
-from flask import Flask, abort
+from flask import Flask, abort, send_from_directory
 
-# data/ sits next to api/, one level up from this file. Building the path
-# from this file's location means the app runs from any working directory.
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+# data/ and crops/ sit next to api/, one level up from this file. Building the
+# paths from this file's location means the app runs from any working directory.
+ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = ROOT / "data"
+CROPS_DIR = ROOT / "crops"
 
 # {site}_{year}_{sample_id}, e.g. Joule_2026_7. See "Sequence ids" in the README.
 SEQUENCE_ID = re.compile(r"[A-Za-z0-9]+_[0-9]{4}_[0-9]+")
+# One crop image, e.g. 6thBridge_02_17_2023__same_area.jpg. Letters, digits,
+# and underscores only, so a name can never contain a slash or a dot-dot.
+CROP_FILE = re.compile(r"[A-Za-z0-9_]+\.jpg")
 
 app = Flask(__name__)
 
@@ -29,3 +34,21 @@ def get_sequence(sequence_id):
     if sequence.get("sequence_id") != sequence_id:
         abort(404)
     return sequence
+
+
+@app.get("/crops/<sequence_id>/<filename>")
+def get_crop(sequence_id, filename):
+    # Same idea as above: reject anything oddly shaped before touching disk.
+    # send_from_directory then refuses any path that escapes the folder, and
+    # handles caching, so a browser only downloads each frame once.
+    if not SEQUENCE_ID.fullmatch(sequence_id) or not CROP_FILE.fullmatch(filename):
+        abort(404)
+    # The URL has to match the file's real name exactly, the same way the
+    # sequence route does. Otherwise Windows would serve 6thbridge_2023_10
+    # while Linux gave a 404, and the id in the URL would not be the id.
+    path = (CROPS_DIR / sequence_id / filename).resolve()
+    if path.name != filename or path.parent.name != sequence_id:
+        abort(404)
+    return send_from_directory(
+        CROPS_DIR / sequence_id, filename, mimetype="image/jpeg", max_age=86400
+    )

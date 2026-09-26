@@ -119,9 +119,35 @@ def main(site_dir, crop_set):
         },
         "frames": frames,
     }
+    check(sequence, site_dir / f"{crop_set}_predicts" / "summary.csv")
     out = ROOT / "data" / f"{sequence_id}.json"
     out.write_text(json.dumps(sequence, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {out.relative_to(ROOT)} and {len(frames)} JPEGs in {out_dir.relative_to(ROOT)}/")
+
+
+def check(sequence, summary_csv):
+    """Refuse to write a sequence file that the API or the frontend would
+    trip over. Every problem is listed, then the script exits non-zero."""
+    problems = []
+    dates = [f["flight_date"] for f in sequence["frames"]]
+    if dates != sorted(dates) or len(set(dates)) != len(dates):
+        problems.append(f"frames not in date order or a date repeats: {dates}")
+    with summary_csv.open(newline="") as f:
+        expected = {row["image"]: int(row["n_birds"]) for row in csv.DictReader(f)}
+    for frame in sequence["frames"]:
+        name = frame["image"]["url"].rsplit("/", 1)[-1]
+        if not (ROOT / frame["image"]["url"].lstrip("/")).is_file():
+            problems.append(f"{name}: JPEG missing on disk")
+        want = expected.get(name.replace(".jpg", ".tif"))
+        if want is not None and want != len(frame["predictions"]):
+            problems.append(f"{name}: {len(frame['predictions'])} boxes but summary.csv says {want}")
+        for p in frame["predictions"]:
+            b = p["box_pct"]
+            if not (0 <= b["x"] and 0 <= b["y"] and b["width"] > 0 and b["height"] > 0
+                    and b["x"] + b["width"] <= 100 and b["y"] + b["height"] <= 100):
+                problems.append(f"{name}: {p['prediction_id']} box outside the image: {b}")
+    if problems:
+        sys.exit("not writing the sequence file:\n  " + "\n  ".join(problems))
 
 
 if __name__ == "__main__":

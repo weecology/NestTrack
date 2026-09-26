@@ -35,10 +35,23 @@ We didn't make this up. The lab already numbers these spots. Their old Shiny app
 - `site` is the lab's spelling, letters and digits only: `Joule`, `JetportSouth`, `6thBridge`. No underscores, since that's what we split on.
 - `year` is four digits.
 - `sample_id` is the lab's number for that spot within the site-year.
+- Henry's sample crops don't have a sample id yet, so the crop set's number stands in: the `birds10` crops of 6thBridge become `6thBridge_2023_10`. The file's `source.crop_set` says where it came from.
 
 The id has to match `^[A-Za-z0-9]+_\d{4}_\d+$`. The sequence file is `data/<sequence_id>.json`, and the `sequence_id` inside the file has to match the filename or the API gives a 404.
 
 Each sequence file has a `source` block with the lab's row for that spot. It leaves out `known_nest` and `num_obs` on purpose. Those say whether the spot is a nest or a control, which is the question we're asking the annotator, and the API sends the whole file to the browser. The answer key goes somewhere the API never serves.
+
+## Lab data
+
+The real images come from Henry's Dropbox folder `Nest_track_CIS4301`, one folder per site. Each site has `birds10` and `birds30` crop sets, and each of those has a `geotiffs/` folder with one GeoTIFF per flight date and a `_predicts/` folder with the model's boxes as CSVs. Ask Henry or Dr. White for access, since students can't get UF Dropbox.
+
+Unzip a site into `lab_data/`, then from the repo root:
+
+```
+python scripts/import_crops.py lab_data/6thbridge birds10
+```
+
+That writes one JPEG per date into `crops/<sequence_id>/` and one sequence file into `data/`. The API serves the JPEGs at `/crops/<sequence_id>/<file>.jpg`. `lab_data/` and `crops/` are gitignored, so the lab's files never get committed. Only the sequence file does.
 
 ## Status
 
