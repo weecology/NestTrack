@@ -14,6 +14,7 @@ import datetime
 import json
 import math
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -99,12 +100,18 @@ def main(site_dir, crop_set):
     # number stands in for it. See the README's "Sequence ids" section.
     sequence_id = f"{site}_{season}_{crop_set.removeprefix('birds')}"
 
+    # Start from an empty folder, so a crop Henry later drops can't linger
+    # on disk and keep getting served.
     out_dir = ROOT / "crops" / sequence_id
-    out_dir.mkdir(parents=True, exist_ok=True)
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    out_dir.mkdir(parents=True)
 
     frames = []
     for index, tif in enumerate(tifs):
-        _, flight_date = parse_name(tif.stem)
+        frame_site, flight_date = parse_name(tif.stem)
+        if frame_site != site:
+            sys.exit(f"{tif.name}: site {frame_site} does not match {site}")
         with rasterio.open(tif) as src:
             pixels = src.read([1, 2, 3])            # shape (3, height, width)
             transform, width, height = src.transform, src.width, src.height
@@ -150,7 +157,11 @@ def main(site_dir, crop_set):
         },
         "frames": frames,
     }
-    check(sequence, site_dir / f"{crop_set}_predicts" / "summary.csv")
+    try:
+        check(sequence, site_dir / f"{crop_set}_predicts" / "summary.csv")
+    except SystemExit:
+        shutil.rmtree(out_dir, ignore_errors=True)   # don't leave half a sequence behind
+        raise
     out = ROOT / "data" / f"{sequence_id}.json"
     out.write_text(json.dumps(sequence, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {out.relative_to(ROOT)} and {len(frames)} JPEGs in {out_dir.relative_to(ROOT)}/")

@@ -39,13 +39,13 @@ We didn't make this up. The lab already numbers these spots. Their old Shiny app
 
 The id has to match `^[A-Za-z0-9]+_\d{4}_\d+$`. The sequence file is `data/<sequence_id>.json`, and the `sequence_id` inside the file has to match the filename or the API gives a 404.
 
-Each sequence file has a `source` block with the lab's row for that spot. It leaves out `known_nest` and `num_obs` on purpose. Those say whether the spot is a nest or a control, which is the question we're asking the annotator, and the API sends the whole file to the browser. The answer key goes somewhere the API never serves.
+Each sequence file has a `source` block saying where it came from: the lab's sample row for a real spot, or the crop set and folder for Henry's crops. It leaves out `known_nest` and `num_obs` on purpose. Those say whether the spot is a nest or a control, which is the question we're asking the annotator, and the API sends the whole file to the browser. The answer key goes somewhere the API never serves.
 
 ## Lab data
 
 The real images come from Henry's Dropbox folder `Nest_track_CIS4301`, one folder per site. Each site folder has `birds10/geotiffs/` and `birds30/geotiffs/` with one GeoTIFF per flight date, and next to each a `birds10_predicts/` or `birds30_predicts/` folder with one CSV of the model's boxes per date plus a `summary.csv`. Ask Henry or Dr. White for access, since students can't get UF Dropbox.
 
-Unzip a site into `lab_data/`, then from the repo root:
+Unzip a site into `lab_data/`. The import needs `rasterio` and `Pillow`, so run `pip install rasterio pillow` in the venv once. Then from the repo root:
 
 ```
 python scripts/import_crops.py lab_data/6thbridge birds10

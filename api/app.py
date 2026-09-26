@@ -49,9 +49,7 @@ def get_crop(sequence_id, filename):
     # 6thbridge_2023_10 while Linux gave a 404. Listing the two folders is
     # the only check that behaves the same everywhere, and they are small.
     folder = CROPS_DIR / sequence_id
-    if not (CROPS_DIR.is_dir() and sequence_id in os.listdir(CROPS_DIR)
+    if not (folder.is_dir() and sequence_id in os.listdir(CROPS_DIR)
             and filename in os.listdir(folder)):
         abort(404)
-    return send_from_directory(
-        CROPS_DIR / sequence_id, filename, mimetype="image/jpeg", max_age=86400
-    )
+    return send_from_directory(folder, filename, mimetype="image/jpeg", max_age=86400)
