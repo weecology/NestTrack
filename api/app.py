@@ -1,4 +1,5 @@
 import json
+import os
 import re
 from pathlib import Path
 
@@ -43,11 +44,13 @@ def get_crop(sequence_id, filename):
     # handles caching, so a browser only downloads each frame once.
     if not SEQUENCE_ID.fullmatch(sequence_id) or not CROP_FILE.fullmatch(filename):
         abort(404)
-    # The URL has to match the file's real name exactly, the same way the
-    # sequence route does. Otherwise Windows would serve 6thbridge_2023_10
-    # while Linux gave a 404, and the id in the URL would not be the id.
-    path = (CROPS_DIR / sequence_id / filename).resolve()
-    if path.name != filename or path.parent.name != sequence_id:
+    # The URL has to match the folder and file names exactly, the same way
+    # the sequence route does. Windows and macOS would otherwise serve
+    # 6thbridge_2023_10 while Linux gave a 404. Listing the two folders is
+    # the only check that behaves the same everywhere, and they are small.
+    folder = CROPS_DIR / sequence_id
+    if not (CROPS_DIR.is_dir() and sequence_id in os.listdir(CROPS_DIR)
+            and filename in os.listdir(folder)):
         abort(404)
     return send_from_directory(
         CROPS_DIR / sequence_id, filename, mimetype="image/jpeg", max_age=86400

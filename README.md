@@ -43,7 +43,7 @@ Each sequence file has a `source` block with the lab's row for that spot. It lea
 
 ## Lab data
 
-The real images come from Henry's Dropbox folder `Nest_track_CIS4301`, one folder per site. Each site has `birds10` and `birds30` crop sets, and each of those has a `geotiffs/` folder with one GeoTIFF per flight date and a `_predicts/` folder with the model's boxes as CSVs. Ask Henry or Dr. White for access, since students can't get UF Dropbox.
+The real images come from Henry's Dropbox folder `Nest_track_CIS4301`, one folder per site. Each site folder has `birds10/geotiffs/` and `birds30/geotiffs/` with one GeoTIFF per flight date, and next to each a `birds10_predicts/` or `birds30_predicts/` folder with one CSV of the model's boxes per date plus a `summary.csv`. Ask Henry or Dr. White for access, since students can't get UF Dropbox.
 
 Unzip a site into `lab_data/`, then from the repo root:
 
