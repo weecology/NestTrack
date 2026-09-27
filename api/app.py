@@ -3,7 +3,7 @@ import os
 import re
 from pathlib import Path
 
-from flask import Flask, abort, send_from_directory
+from flask import Flask, abort, send_from_directory, jsonify
 
 # data/ and crops/ sit next to api/, one level up from this file. Building the
 # paths from this file's location means the app runs from any working directory.
@@ -18,6 +18,17 @@ SEQUENCE_ID = re.compile(r"[A-Za-z0-9]+_[0-9]{4}_[0-9]+")
 CROP_FILE = re.compile(r"[A-Za-z0-9_]+\.jpg")
 
 app = Flask(__name__)
+
+
+@app.get("/api/sequences")
+def list_sequences():
+    """Return a sorted JSON array of every sequence id in data/."""
+    ids = sorted(
+        p.stem
+        for p in DATA_DIR.iterdir()
+        if p.suffix == ".json" and p.is_file() and SEQUENCE_ID.fullmatch(p.stem)
+    )
+    return jsonify(ids)
 
 
 @app.get("/api/sequences/<sequence_id>")
