@@ -1,0 +1,2966 @@
+{
+  "schema_version": "0.1.0",
+  "sequence_id": "6thBridge_2023_30",
+  "site": "6thBridge",
+  "season": 2023,
+  "source": {
+    "crop_set": "birds30",
+    "lab_folder": "Nest_track_CIS4301/6thbridge/birds30"
+  },
+  "frames": [
+    {
+      "frame_index": 0,
+      "flight_date": "2023-02-17",
+      "image": {
+        "url": "/crops/6thBridge_2023_30/6thBridge_02_17_2023__same_area.jpg",
+        "width_px": 2045,
+        "height_px": 2045,
+        "ground_sample_distance_m": 0.0088
+      },
+      "predictions": [
+        {
+          "prediction_id": "pred-0-0",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6965,
+          "box_pct": {
+            "x": 90.049,
+            "y": 22.91,
+            "width": 1.907,
+            "height": 1.907
+          }
+        },
+        {
+          "prediction_id": "pred-0-1",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.687,
+          "box_pct": {
+            "x": 34.108,
+            "y": 18.949,
+            "width": 1.907,
+            "height": 1.907
+          }
+        },
+        {
+          "prediction_id": "pred-0-2",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6715,
+          "box_pct": {
+            "x": 61.98,
+            "y": 86.479,
+            "width": 1.858,
+            "height": 1.858
+          }
+        },
+        {
+          "prediction_id": "pred-0-3",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6506,
+          "box_pct": {
+            "x": 83.203,
+            "y": 76.455,
+            "width": 1.956,
+            "height": 2.005
+          }
+        },
+        {
+          "prediction_id": "pred-0-4",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6414,
+          "box_pct": {
+            "x": 41.345,
+            "y": 17.286,
+            "width": 1.809,
+            "height": 1.809
+          }
+        },
+        {
+          "prediction_id": "pred-0-5",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6377,
+          "box_pct": {
+            "x": 24.768,
+            "y": 59.34,
+            "width": 2.103,
+            "height": 2.054
+          }
+        },
+        {
+          "prediction_id": "pred-0-6",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6342,
+          "box_pct": {
+            "x": 74.108,
+            "y": 26.284,
+            "width": 1.956,
+            "height": 1.956
+          }
+        },
+        {
+          "prediction_id": "pred-0-7",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6122,
+          "box_pct": {
+            "x": 48.337,
+            "y": 93.472,
+            "width": 1.858,
+            "height": 1.858
+          }
+        },
+        {
+          "prediction_id": "pred-0-8",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.595,
+          "box_pct": {
+            "x": 62.714,
+            "y": 34.645,
+            "width": 1.809,
+            "height": 1.809
+          }
+        },
+        {
+          "prediction_id": "pred-0-9",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5893,
+          "box_pct": {
+            "x": 43.643,
+            "y": 84.083,
+            "width": 2.054,
+            "height": 2.005
+          }
+        },
+        {
+          "prediction_id": "pred-0-10",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5881,
+          "box_pct": {
+            "x": 18.313,
+            "y": 76.553,
+            "width": 2.005,
+            "height": 1.956
+          }
+        },
+        {
+          "prediction_id": "pred-0-11",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5513,
+          "box_pct": {
+            "x": 14.156,
+            "y": 8.68,
+            "width": 2.152,
+            "height": 2.152
+          }
+        },
+        {
+          "prediction_id": "pred-0-12",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5266,
+          "box_pct": {
+            "x": 43.594,
+            "y": 31.125,
+            "width": 1.956,
+            "height": 2.005
+          }
+        },
+        {
+          "prediction_id": "pred-0-13",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4972,
+          "box_pct": {
+            "x": 37.873,
+            "y": 90.88,
+            "width": 1.907,
+            "height": 1.956
+          }
+        },
+        {
+          "prediction_id": "pred-0-14",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.47,
+          "box_pct": {
+            "x": 6.773,
+            "y": 79.095,
+            "width": 1.907,
+            "height": 1.907
+          }
+        },
+        {
+          "prediction_id": "pred-0-15",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4413,
+          "box_pct": {
+            "x": 58.362,
+            "y": 27.359,
+            "width": 1.907,
+            "height": 1.858
+          }
+        }
+      ]
+    },
+    {
+      "frame_index": 1,
+      "flight_date": "2023-02-22",
+      "image": {
+        "url": "/crops/6thBridge_2023_30/6thBridge_02_22_2023__same_area.jpg",
+        "width_px": 2046,
+        "height_px": 2046,
+        "ground_sample_distance_m": 0.0088
+      },
+      "predictions": [
+        {
+          "prediction_id": "pred-1-0",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7656,
+          "box_pct": {
+            "x": 0.073,
+            "y": 62.243,
+            "width": 1.613,
+            "height": 1.711
+          }
+        },
+        {
+          "prediction_id": "pred-1-1",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7577,
+          "box_pct": {
+            "x": 49.878,
+            "y": 91.716,
+            "width": 1.711,
+            "height": 1.711
+          }
+        },
+        {
+          "prediction_id": "pred-1-2",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6776,
+          "box_pct": {
+            "x": 44.746,
+            "y": 44.355,
+            "width": 1.906,
+            "height": 1.906
+          }
+        },
+        {
+          "prediction_id": "pred-1-3",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6712,
+          "box_pct": {
+            "x": 34.384,
+            "y": 82.967,
+            "width": 1.857,
+            "height": 1.857
+          }
+        },
+        {
+          "prediction_id": "pred-1-4",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6691,
+          "box_pct": {
+            "x": 53.983,
+            "y": 55.596,
+            "width": 1.808,
+            "height": 1.76
+          }
+        },
+        {
+          "prediction_id": "pred-1-5",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6639,
+          "box_pct": {
+            "x": 11.51,
+            "y": 91.129,
+            "width": 1.808,
+            "height": 1.76
+          }
+        },
+        {
+          "prediction_id": "pred-1-6",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6626,
+          "box_pct": {
+            "x": 57.6,
+            "y": 69.966,
+            "width": 2.053,
+            "height": 2.053
+          }
+        },
+        {
+          "prediction_id": "pred-1-7",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6491,
+          "box_pct": {
+            "x": 17.962,
+            "y": 86.926,
+            "width": 1.808,
+            "height": 1.808
+          }
+        },
+        {
+          "prediction_id": "pred-1-8",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6475,
+          "box_pct": {
+            "x": 73.192,
+            "y": 59.066,
+            "width": 1.76,
+            "height": 1.76
+          }
+        },
+        {
+          "prediction_id": "pred-1-9",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6474,
+          "box_pct": {
+            "x": 47.287,
+            "y": 0.024,
+            "width": 1.515,
+            "height": 1.369
+          }
+        },
+        {
+          "prediction_id": "pred-1-10",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6444,
+          "box_pct": {
+            "x": 68.353,
+            "y": 9.457,
+            "width": 1.466,
+            "height": 1.466
+          }
+        },
+        {
+          "prediction_id": "pred-1-11",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5944,
+          "box_pct": {
+            "x": 38.001,
+            "y": 7.258,
+            "width": 2.346,
+            "height": 2.346
+          }
+        },
+        {
+          "prediction_id": "pred-1-12",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5892,
+          "box_pct": {
+            "x": 15.225,
+            "y": 26.075,
+            "width": 1.662,
+            "height": 1.662
+          }
+        },
+        {
+          "prediction_id": "pred-1-13",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5661,
+          "box_pct": {
+            "x": 23.827,
+            "y": 33.211,
+            "width": 1.662,
+            "height": 1.662
+          }
+        },
+        {
+          "prediction_id": "pred-1-14",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5658,
+          "box_pct": {
+            "x": 2.175,
+            "y": 97.581,
+            "width": 1.76,
+            "height": 1.711
+          }
+        },
+        {
+          "prediction_id": "pred-1-15",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5455,
+          "box_pct": {
+            "x": 97.972,
+            "y": 46.701,
+            "width": 1.662,
+            "height": 1.906
+          }
+        },
+        {
+          "prediction_id": "pred-1-16",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5426,
+          "box_pct": {
+            "x": 22.019,
+            "y": 83.651,
+            "width": 1.808,
+            "height": 1.857
+          }
+        },
+        {
+          "prediction_id": "pred-1-17",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5355,
+          "box_pct": {
+            "x": 84.384,
+            "y": 50.709,
+            "width": 1.906,
+            "height": 1.906
+          }
+        },
+        {
+          "prediction_id": "pred-1-18",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.522,
+          "box_pct": {
+            "x": 0.024,
+            "y": 8.284,
+            "width": 0.782,
+            "height": 2.102
+          }
+        },
+        {
+          "prediction_id": "pred-1-19",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4916,
+          "box_pct": {
+            "x": 2.517,
+            "y": 29.497,
+            "width": 1.955,
+            "height": 1.955
+          }
+        }
+      ]
+    },
+    {
+      "frame_index": 2,
+      "flight_date": "2023-03-01",
+      "image": {
+        "url": "/crops/6thBridge_2023_30/6thBridge_03_01_2023__same_area.jpg",
+        "width_px": 2037,
+        "height_px": 2037,
+        "ground_sample_distance_m": 0.0089
+      },
+      "predictions": [
+        {
+          "prediction_id": "pred-2-0",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.631,
+          "box_pct": {
+            "x": 1.988,
+            "y": 28.792,
+            "width": 2.111,
+            "height": 2.111
+          }
+        },
+        {
+          "prediction_id": "pred-2-1",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5975,
+          "box_pct": {
+            "x": 66.544,
+            "y": 8.223,
+            "width": 2.16,
+            "height": 2.209
+          }
+        },
+        {
+          "prediction_id": "pred-2-2",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5876,
+          "box_pct": {
+            "x": 23.441,
+            "y": 31.492,
+            "width": 2.062,
+            "height": 2.062
+          }
+        },
+        {
+          "prediction_id": "pred-2-3",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5867,
+          "box_pct": {
+            "x": 97.03,
+            "y": 46.171,
+            "width": 2.013,
+            "height": 2.013
+          }
+        },
+        {
+          "prediction_id": "pred-2-4",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5862,
+          "box_pct": {
+            "x": 1.252,
+            "y": 96.588,
+            "width": 2.209,
+            "height": 2.16
+          }
+        },
+        {
+          "prediction_id": "pred-2-5",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5661,
+          "box_pct": {
+            "x": 83.186,
+            "y": 49.951,
+            "width": 2.258,
+            "height": 2.258
+          }
+        },
+        {
+          "prediction_id": "pred-2-6",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5556,
+          "box_pct": {
+            "x": 71.551,
+            "y": 58.346,
+            "width": 1.964,
+            "height": 1.964
+          }
+        },
+        {
+          "prediction_id": "pred-2-7",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5493,
+          "box_pct": {
+            "x": 68.508,
+            "y": 48.969,
+            "width": 2.062,
+            "height": 2.062
+          }
+        },
+        {
+          "prediction_id": "pred-2-8",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4949,
+          "box_pct": {
+            "x": 53.878,
+            "y": 54.369,
+            "width": 2.307,
+            "height": 2.356
+          }
+        },
+        {
+          "prediction_id": "pred-2-9",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.462,
+          "box_pct": {
+            "x": 44.747,
+            "y": 0.417,
+            "width": 2.209,
+            "height": 2.16
+          }
+        },
+        {
+          "prediction_id": "pred-2-10",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4448,
+          "box_pct": {
+            "x": 37.334,
+            "y": 5.916,
+            "width": 1.816,
+            "height": 2.258
+          }
+        },
+        {
+          "prediction_id": "pred-2-11",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4053,
+          "box_pct": {
+            "x": 2.234,
+            "y": 50.687,
+            "width": 2.111,
+            "height": 2.062
+          }
+        }
+      ]
+    },
+    {
+      "frame_index": 3,
+      "flight_date": "2023-03-08",
+      "image": {
+        "url": "/crops/6thBridge_2023_30/6thBridge_03_08_2023__same_area.jpg",
+        "width_px": 1993,
+        "height_px": 1993,
+        "ground_sample_distance_m": 0.0091
+      },
+      "predictions": [
+        {
+          "prediction_id": "pred-3-0",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7496,
+          "box_pct": {
+            "x": 7.401,
+            "y": 86.478,
+            "width": 1.856,
+            "height": 1.856
+          }
+        },
+        {
+          "prediction_id": "pred-3-1",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6528,
+          "box_pct": {
+            "x": 44.129,
+            "y": 0.176,
+            "width": 2.057,
+            "height": 2.007
+          }
+        },
+        {
+          "prediction_id": "pred-3-2",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6503,
+          "box_pct": {
+            "x": 83.317,
+            "y": 49.498,
+            "width": 2.007,
+            "height": 2.007
+          }
+        },
+        {
+          "prediction_id": "pred-3-3",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6481,
+          "box_pct": {
+            "x": 23.457,
+            "y": 30.983,
+            "width": 2.057,
+            "height": 2.057
+          }
+        },
+        {
+          "prediction_id": "pred-3-4",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5787,
+          "box_pct": {
+            "x": 35.449,
+            "y": 5.745,
+            "width": 2.007,
+            "height": 2.007
+          }
+        },
+        {
+          "prediction_id": "pred-3-5",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5717,
+          "box_pct": {
+            "x": 70.622,
+            "y": 57.476,
+            "width": 1.907,
+            "height": 1.907
+          }
+        },
+        {
+          "prediction_id": "pred-3-6",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5438,
+          "box_pct": {
+            "x": 96.864,
+            "y": 45.183,
+            "width": 1.907,
+            "height": 1.856
+          }
+        },
+        {
+          "prediction_id": "pred-3-7",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5224,
+          "box_pct": {
+            "x": 65.805,
+            "y": 7.451,
+            "width": 2.007,
+            "height": 2.007
+          }
+        },
+        {
+          "prediction_id": "pred-3-8",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4856,
+          "box_pct": {
+            "x": 2.634,
+            "y": 0.075,
+            "width": 2.007,
+            "height": 0.903
+          }
+        },
+        {
+          "prediction_id": "pred-3-9",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4158,
+          "box_pct": {
+            "x": 2.333,
+            "y": 95.71,
+            "width": 1.957,
+            "height": 1.957
+          }
+        }
+      ]
+    },
+    {
+      "frame_index": 4,
+      "flight_date": "2023-03-14",
+      "image": {
+        "url": "/crops/6thBridge_2023_30/6thBridge_03_14_2023__same_area.jpg",
+        "width_px": 2031,
+        "height_px": 2031,
+        "ground_sample_distance_m": 0.0089
+      },
+      "predictions": [
+        {
+          "prediction_id": "pred-4-0",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7897,
+          "box_pct": {
+            "x": 65.214,
+            "y": 58.863,
+            "width": 1.822,
+            "height": 1.871
+          }
+        },
+        {
+          "prediction_id": "pred-4-1",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7888,
+          "box_pct": {
+            "x": 22.23,
+            "y": 63.294,
+            "width": 1.773,
+            "height": 1.773
+          }
+        },
+        {
+          "prediction_id": "pred-4-2",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7587,
+          "box_pct": {
+            "x": 71.221,
+            "y": 14.303,
+            "width": 1.871,
+            "height": 1.92
+          }
+        },
+        {
+          "prediction_id": "pred-4-3",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7518,
+          "box_pct": {
+            "x": 64.18,
+            "y": 51.773,
+            "width": 1.871,
+            "height": 1.871
+          }
+        },
+        {
+          "prediction_id": "pred-4-4",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7434,
+          "box_pct": {
+            "x": 68.759,
+            "y": 77.573,
+            "width": 1.674,
+            "height": 1.723
+          }
+        },
+        {
+          "prediction_id": "pred-4-5",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7426,
+          "box_pct": {
+            "x": 24.545,
+            "y": 67.824,
+            "width": 1.822,
+            "height": 1.773
+          }
+        },
+        {
+          "prediction_id": "pred-4-6",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7346,
+          "box_pct": {
+            "x": 25.825,
+            "y": 4.85,
+            "width": 1.822,
+            "height": 1.871
+          }
+        },
+        {
+          "prediction_id": "pred-4-7",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7333,
+          "box_pct": {
+            "x": 25.431,
+            "y": 14.796,
+            "width": 1.871,
+            "height": 1.871
+          }
+        },
+        {
+          "prediction_id": "pred-4-8",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7293,
+          "box_pct": {
+            "x": 17.258,
+            "y": 61.177,
+            "width": 1.773,
+            "height": 1.773
+          }
+        },
+        {
+          "prediction_id": "pred-4-9",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7207,
+          "box_pct": {
+            "x": 19.818,
+            "y": 50.542,
+            "width": 1.969,
+            "height": 2.019
+          }
+        },
+        {
+          "prediction_id": "pred-4-10",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7127,
+          "box_pct": {
+            "x": 60.734,
+            "y": 84.958,
+            "width": 1.871,
+            "height": 1.822
+          }
+        },
+        {
+          "prediction_id": "pred-4-11",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7081,
+          "box_pct": {
+            "x": 33.259,
+            "y": 53.2,
+            "width": 1.822,
+            "height": 1.822
+          }
+        },
+        {
+          "prediction_id": "pred-4-12",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7058,
+          "box_pct": {
+            "x": 69.399,
+            "y": 8.838,
+            "width": 1.822,
+            "height": 1.773
+          }
+        },
+        {
+          "prediction_id": "pred-4-13",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7057,
+          "box_pct": {
+            "x": 62.506,
+            "y": 6.228,
+            "width": 1.822,
+            "height": 1.773
+          }
+        },
+        {
+          "prediction_id": "pred-4-14",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7029,
+          "box_pct": {
+            "x": 50.148,
+            "y": 91.802,
+            "width": 1.723,
+            "height": 1.773
+          }
+        },
+        {
+          "prediction_id": "pred-4-15",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6973,
+          "box_pct": {
+            "x": 30.059,
+            "y": 33.555,
+            "width": 1.822,
+            "height": 1.822
+          }
+        },
+        {
+          "prediction_id": "pred-4-16",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6901,
+          "box_pct": {
+            "x": 22.28,
+            "y": 51.28,
+            "width": 1.969,
+            "height": 2.019
+          }
+        },
+        {
+          "prediction_id": "pred-4-17",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6876,
+          "box_pct": {
+            "x": 74.668,
+            "y": 4.259,
+            "width": 1.871,
+            "height": 1.871
+          }
+        },
+        {
+          "prediction_id": "pred-4-18",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.687,
+          "box_pct": {
+            "x": 76.342,
+            "y": 70.483,
+            "width": 1.773,
+            "height": 1.723
+          }
+        },
+        {
+          "prediction_id": "pred-4-19",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6861,
+          "box_pct": {
+            "x": 3.323,
+            "y": 95.593,
+            "width": 1.773,
+            "height": 1.773
+          }
+        },
+        {
+          "prediction_id": "pred-4-20",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6829,
+          "box_pct": {
+            "x": 16.716,
+            "y": 2.536,
+            "width": 1.723,
+            "height": 1.723
+          }
+        },
+        {
+          "prediction_id": "pred-4-21",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6821,
+          "box_pct": {
+            "x": 28.828,
+            "y": 20.95,
+            "width": 1.969,
+            "height": 1.92
+          }
+        },
+        {
+          "prediction_id": "pred-4-22",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6794,
+          "box_pct": {
+            "x": 11.891,
+            "y": 52.806,
+            "width": 1.871,
+            "height": 1.871
+          }
+        },
+        {
+          "prediction_id": "pred-4-23",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6757,
+          "box_pct": {
+            "x": 76.145,
+            "y": 81.955,
+            "width": 1.773,
+            "height": 1.723
+          }
+        },
+        {
+          "prediction_id": "pred-4-24",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6718,
+          "box_pct": {
+            "x": 10.069,
+            "y": 12.531,
+            "width": 1.773,
+            "height": 1.773
+          }
+        },
+        {
+          "prediction_id": "pred-4-25",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6652,
+          "box_pct": {
+            "x": 78.656,
+            "y": 22.378,
+            "width": 1.773,
+            "height": 1.773
+          }
+        },
+        {
+          "prediction_id": "pred-4-26",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6512,
+          "box_pct": {
+            "x": 87.814,
+            "y": 73.092,
+            "width": 1.477,
+            "height": 1.428
+          }
+        },
+        {
+          "prediction_id": "pred-4-27",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6428,
+          "box_pct": {
+            "x": 45.667,
+            "y": 11.004,
+            "width": 1.773,
+            "height": 1.773
+          }
+        },
+        {
+          "prediction_id": "pred-4-28",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6394,
+          "box_pct": {
+            "x": 54.481,
+            "y": 54.874,
+            "width": 1.822,
+            "height": 1.871
+          }
+        },
+        {
+          "prediction_id": "pred-4-29",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6234,
+          "box_pct": {
+            "x": 12.974,
+            "y": 41.384,
+            "width": 1.773,
+            "height": 1.773
+          }
+        },
+        {
+          "prediction_id": "pred-4-30",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6211,
+          "box_pct": {
+            "x": 73.978,
+            "y": 21.886,
+            "width": 1.822,
+            "height": 1.822
+          }
+        },
+        {
+          "prediction_id": "pred-4-31",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6105,
+          "box_pct": {
+            "x": 84.613,
+            "y": 49.212,
+            "width": 1.822,
+            "height": 1.871
+          }
+        },
+        {
+          "prediction_id": "pred-4-32",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6025,
+          "box_pct": {
+            "x": 71.713,
+            "y": 57.189,
+            "width": 1.723,
+            "height": 1.723
+          }
+        },
+        {
+          "prediction_id": "pred-4-33",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5993,
+          "box_pct": {
+            "x": 38.429,
+            "y": 15.239,
+            "width": 1.723,
+            "height": 1.773
+          }
+        },
+        {
+          "prediction_id": "pred-4-34",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5785,
+          "box_pct": {
+            "x": 48.966,
+            "y": 83.038,
+            "width": 1.822,
+            "height": 1.773
+          }
+        },
+        {
+          "prediction_id": "pred-4-35",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5672,
+          "box_pct": {
+            "x": 44.781,
+            "y": 90.276,
+            "width": 1.773,
+            "height": 1.773
+          }
+        },
+        {
+          "prediction_id": "pred-4-36",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5664,
+          "box_pct": {
+            "x": 9.38,
+            "y": 86.583,
+            "width": 1.723,
+            "height": 1.773
+          }
+        },
+        {
+          "prediction_id": "pred-4-37",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5431,
+          "box_pct": {
+            "x": 98.055,
+            "y": 45.224,
+            "width": 1.576,
+            "height": 1.723
+          }
+        },
+        {
+          "prediction_id": "pred-4-38",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5417,
+          "box_pct": {
+            "x": 29.074,
+            "y": 69.301,
+            "width": 1.773,
+            "height": 1.723
+          }
+        },
+        {
+          "prediction_id": "pred-4-39",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5113,
+          "box_pct": {
+            "x": 45.323,
+            "y": 0.025,
+            "width": 1.773,
+            "height": 1.526
+          }
+        },
+        {
+          "prediction_id": "pred-4-40",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5068,
+          "box_pct": {
+            "x": 17.159,
+            "y": 10.364,
+            "width": 1.92,
+            "height": 1.92
+          }
+        },
+        {
+          "prediction_id": "pred-4-41",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5051,
+          "box_pct": {
+            "x": 23.806,
+            "y": 30.847,
+            "width": 2.068,
+            "height": 2.068
+          }
+        },
+        {
+          "prediction_id": "pred-4-42",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4915,
+          "box_pct": {
+            "x": 75.062,
+            "y": 24.446,
+            "width": 1.773,
+            "height": 1.723
+          }
+        },
+        {
+          "prediction_id": "pred-4-43",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4841,
+          "box_pct": {
+            "x": 62.9,
+            "y": 68.415,
+            "width": 1.723,
+            "height": 1.674
+          }
+        },
+        {
+          "prediction_id": "pred-4-44",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4818,
+          "box_pct": {
+            "x": 22.329,
+            "y": 48.671,
+            "width": 2.068,
+            "height": 2.068
+          }
+        },
+        {
+          "prediction_id": "pred-4-45",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4787,
+          "box_pct": {
+            "x": 37.494,
+            "y": 5.638,
+            "width": 0.788,
+            "height": 1.871
+          }
+        },
+        {
+          "prediction_id": "pred-4-46",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4785,
+          "box_pct": {
+            "x": 2.388,
+            "y": 40.448,
+            "width": 1.871,
+            "height": 1.871
+          }
+        },
+        {
+          "prediction_id": "pred-4-47",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4724,
+          "box_pct": {
+            "x": 87.42,
+            "y": 93.328,
+            "width": 1.674,
+            "height": 1.723
+          }
+        },
+        {
+          "prediction_id": "pred-4-48",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4594,
+          "box_pct": {
+            "x": 73.338,
+            "y": 72.058,
+            "width": 1.871,
+            "height": 1.822
+          }
+        },
+        {
+          "prediction_id": "pred-4-49",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.448,
+          "box_pct": {
+            "x": 65.165,
+            "y": 0.32,
+            "width": 1.822,
+            "height": 1.822
+          }
+        },
+        {
+          "prediction_id": "pred-4-50",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4393,
+          "box_pct": {
+            "x": 61.521,
+            "y": 99.385,
+            "width": 1.969,
+            "height": 0.591
+          }
+        },
+        {
+          "prediction_id": "pred-4-51",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4179,
+          "box_pct": {
+            "x": 78.853,
+            "y": 62.654,
+            "width": 1.526,
+            "height": 1.526
+          }
+        }
+      ]
+    },
+    {
+      "frame_index": 5,
+      "flight_date": "2023-03-21",
+      "image": {
+        "url": "/crops/6thBridge_2023_30/6thBridge_03_21_2023__same_area.jpg",
+        "width_px": 2051,
+        "height_px": 2051,
+        "ground_sample_distance_m": 0.0088
+      },
+      "predictions": [
+        {
+          "prediction_id": "pred-5-0",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7621,
+          "box_pct": {
+            "x": 14.846,
+            "y": 92.76,
+            "width": 1.95,
+            "height": 1.95
+          }
+        },
+        {
+          "prediction_id": "pred-5-1",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7225,
+          "box_pct": {
+            "x": 16.309,
+            "y": 62.189,
+            "width": 1.804,
+            "height": 1.804
+          }
+        },
+        {
+          "prediction_id": "pred-5-2",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7186,
+          "box_pct": {
+            "x": 96.904,
+            "y": 45.709,
+            "width": 2.048,
+            "height": 2.048
+          }
+        },
+        {
+          "prediction_id": "pred-5-3",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7029,
+          "box_pct": {
+            "x": 54.096,
+            "y": 55.363,
+            "width": 1.853,
+            "height": 1.853
+          }
+        },
+        {
+          "prediction_id": "pred-5-4",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6977,
+          "box_pct": {
+            "x": 24.793,
+            "y": 68.82,
+            "width": 1.902,
+            "height": 1.853
+          }
+        },
+        {
+          "prediction_id": "pred-5-5",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6958,
+          "box_pct": {
+            "x": 30.497,
+            "y": 83.74,
+            "width": 1.902,
+            "height": 1.853
+          }
+        },
+        {
+          "prediction_id": "pred-5-6",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6952,
+          "box_pct": {
+            "x": 14.31,
+            "y": 97.196,
+            "width": 1.853,
+            "height": 1.902
+          }
+        },
+        {
+          "prediction_id": "pred-5-7",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6938,
+          "box_pct": {
+            "x": 20.21,
+            "y": 51.365,
+            "width": 2.048,
+            "height": 1.999
+          }
+        },
+        {
+          "prediction_id": "pred-5-8",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6928,
+          "box_pct": {
+            "x": 77.791,
+            "y": 62.189,
+            "width": 1.999,
+            "height": 1.95
+          }
+        },
+        {
+          "prediction_id": "pred-5-9",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6855,
+          "box_pct": {
+            "x": 15.773,
+            "y": 45.661,
+            "width": 1.95,
+            "height": 1.95
+          }
+        },
+        {
+          "prediction_id": "pred-5-10",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6799,
+          "box_pct": {
+            "x": 37.957,
+            "y": 16.163,
+            "width": 2.145,
+            "height": 2.145
+          }
+        },
+        {
+          "prediction_id": "pred-5-11",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6779,
+          "box_pct": {
+            "x": 38.835,
+            "y": 34.739,
+            "width": 1.706,
+            "height": 1.706
+          }
+        },
+        {
+          "prediction_id": "pred-5-12",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.675,
+          "box_pct": {
+            "x": 72.184,
+            "y": 58.191,
+            "width": 1.706,
+            "height": 1.706
+          }
+        },
+        {
+          "prediction_id": "pred-5-13",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.649,
+          "box_pct": {
+            "x": 16.797,
+            "y": 42.394,
+            "width": 1.95,
+            "height": 1.95
+          }
+        },
+        {
+          "prediction_id": "pred-5-14",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6349,
+          "box_pct": {
+            "x": 75.792,
+            "y": 48.976,
+            "width": 1.999,
+            "height": 1.999
+          }
+        },
+        {
+          "prediction_id": "pred-5-15",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6142,
+          "box_pct": {
+            "x": 9.093,
+            "y": 14.603,
+            "width": 2.048,
+            "height": 1.999
+          }
+        },
+        {
+          "prediction_id": "pred-5-16",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6056,
+          "box_pct": {
+            "x": 12.896,
+            "y": 19.283,
+            "width": 1.902,
+            "height": 1.95
+          }
+        },
+        {
+          "prediction_id": "pred-5-17",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6002,
+          "box_pct": {
+            "x": 22.843,
+            "y": 98.074,
+            "width": 1.853,
+            "height": 1.755
+          }
+        },
+        {
+          "prediction_id": "pred-5-18",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5863,
+          "box_pct": {
+            "x": 24.256,
+            "y": 31.326,
+            "width": 1.999,
+            "height": 1.999
+          }
+        },
+        {
+          "prediction_id": "pred-5-19",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5816,
+          "box_pct": {
+            "x": 59.605,
+            "y": 83.496,
+            "width": 2.097,
+            "height": 2.097
+          }
+        },
+        {
+          "prediction_id": "pred-5-20",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5681,
+          "box_pct": {
+            "x": 2.999,
+            "y": 51.463,
+            "width": 1.95,
+            "height": 1.999
+          }
+        },
+        {
+          "prediction_id": "pred-5-21",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5649,
+          "box_pct": {
+            "x": 3.096,
+            "y": 95.685,
+            "width": 2.097,
+            "height": 2.097
+          }
+        },
+        {
+          "prediction_id": "pred-5-22",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5559,
+          "box_pct": {
+            "x": 22.501,
+            "y": 49.122,
+            "width": 2.048,
+            "height": 2.048
+          }
+        },
+        {
+          "prediction_id": "pred-5-23",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5466,
+          "box_pct": {
+            "x": 79.4,
+            "y": 53.218,
+            "width": 2.048,
+            "height": 2.048
+          }
+        },
+        {
+          "prediction_id": "pred-5-24",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5454,
+          "box_pct": {
+            "x": 45.222,
+            "y": 0.463,
+            "width": 2.097,
+            "height": 2.097
+          }
+        },
+        {
+          "prediction_id": "pred-5-25",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4962,
+          "box_pct": {
+            "x": 49.951,
+            "y": 38.396,
+            "width": 1.999,
+            "height": 1.95
+          }
+        },
+        {
+          "prediction_id": "pred-5-26",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4828,
+          "box_pct": {
+            "x": 87.055,
+            "y": 93.735,
+            "width": 1.999,
+            "height": 1.95
+          }
+        },
+        {
+          "prediction_id": "pred-5-27",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4697,
+          "box_pct": {
+            "x": 37.957,
+            "y": 6.363,
+            "width": 2.145,
+            "height": 2.145
+          }
+        },
+        {
+          "prediction_id": "pred-5-28",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4527,
+          "box_pct": {
+            "x": 44.198,
+            "y": 18.942,
+            "width": 1.999,
+            "height": 1.999
+          }
+        }
+      ]
+    },
+    {
+      "frame_index": 6,
+      "flight_date": "2023-03-28",
+      "image": {
+        "url": "/crops/6thBridge_2023_30/6thBridge_03_28_2023__same_area.jpg",
+        "width_px": 2026,
+        "height_px": 2026,
+        "ground_sample_distance_m": 0.0089
+      },
+      "predictions": [
+        {
+          "prediction_id": "pred-6-0",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7951,
+          "box_pct": {
+            "x": 16.609,
+            "y": 43.065,
+            "width": 1.974,
+            "height": 1.974
+          }
+        },
+        {
+          "prediction_id": "pred-6-1",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7591,
+          "box_pct": {
+            "x": 77.567,
+            "y": 63.5,
+            "width": 1.876,
+            "height": 1.876
+          }
+        },
+        {
+          "prediction_id": "pred-6-2",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7404,
+          "box_pct": {
+            "x": 29.788,
+            "y": 84.625,
+            "width": 1.826,
+            "height": 1.826
+          }
+        },
+        {
+          "prediction_id": "pred-6-3",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.723,
+          "box_pct": {
+            "x": 15.424,
+            "y": 46.619,
+            "width": 2.024,
+            "height": 2.024
+          }
+        },
+        {
+          "prediction_id": "pred-6-4",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7118,
+          "box_pct": {
+            "x": 22.73,
+            "y": 64.585,
+            "width": 1.974,
+            "height": 1.974
+          }
+        },
+        {
+          "prediction_id": "pred-6-5",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7096,
+          "box_pct": {
+            "x": 4.368,
+            "y": 29.195,
+            "width": 2.024,
+            "height": 2.024
+          }
+        },
+        {
+          "prediction_id": "pred-6-6",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6986,
+          "box_pct": {
+            "x": 21.742,
+            "y": 31.367,
+            "width": 1.826,
+            "height": 1.826
+          }
+        },
+        {
+          "prediction_id": "pred-6-7",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6874,
+          "box_pct": {
+            "x": 75.691,
+            "y": 49.778,
+            "width": 1.974,
+            "height": 1.974
+          }
+        },
+        {
+          "prediction_id": "pred-6-8",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6858,
+          "box_pct": {
+            "x": 13.154,
+            "y": 20.114,
+            "width": 1.974,
+            "height": 1.925
+          }
+        },
+        {
+          "prediction_id": "pred-6-9",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6829,
+          "box_pct": {
+            "x": 33.588,
+            "y": 20.459,
+            "width": 2.024,
+            "height": 2.024
+          }
+        },
+        {
+          "prediction_id": "pred-6-10",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6664,
+          "box_pct": {
+            "x": 16.461,
+            "y": 50.222,
+            "width": 2.024,
+            "height": 2.024
+          }
+        },
+        {
+          "prediction_id": "pred-6-11",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6662,
+          "box_pct": {
+            "x": 45.484,
+            "y": 1.505,
+            "width": 1.876,
+            "height": 1.826
+          }
+        },
+        {
+          "prediction_id": "pred-6-12",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6523,
+          "box_pct": {
+            "x": 36.5,
+            "y": 10.242,
+            "width": 2.172,
+            "height": 2.172
+          }
+        },
+        {
+          "prediction_id": "pred-6-13",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6365,
+          "box_pct": {
+            "x": 2.838,
+            "y": 92.769,
+            "width": 1.777,
+            "height": 1.777
+          }
+        },
+        {
+          "prediction_id": "pred-6-14",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6312,
+          "box_pct": {
+            "x": 17.053,
+            "y": 62.66,
+            "width": 1.925,
+            "height": 1.876
+          }
+        },
+        {
+          "prediction_id": "pred-6-15",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6012,
+          "box_pct": {
+            "x": 5.602,
+            "y": 91.979,
+            "width": 1.826,
+            "height": 1.777
+          }
+        },
+        {
+          "prediction_id": "pred-6-16",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5862,
+          "box_pct": {
+            "x": 38.327,
+            "y": 6.688,
+            "width": 2.221,
+            "height": 2.221
+          }
+        },
+        {
+          "prediction_id": "pred-6-17",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5363,
+          "box_pct": {
+            "x": 24.161,
+            "y": 69.719,
+            "width": 2.024,
+            "height": 2.024
+          }
+        },
+        {
+          "prediction_id": "pred-6-18",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5353,
+          "box_pct": {
+            "x": 20.656,
+            "y": 38.228,
+            "width": 1.925,
+            "height": 1.974
+          }
+        },
+        {
+          "prediction_id": "pred-6-19",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5261,
+          "box_pct": {
+            "x": 83.786,
+            "y": 49.778,
+            "width": 2.073,
+            "height": 2.073
+          }
+        },
+        {
+          "prediction_id": "pred-6-20",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5065,
+          "box_pct": {
+            "x": 71.249,
+            "y": 58.366,
+            "width": 1.925,
+            "height": 1.925
+          }
+        },
+        {
+          "prediction_id": "pred-6-21",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4868,
+          "box_pct": {
+            "x": 29.442,
+            "y": 41.831,
+            "width": 1.876,
+            "height": 1.876
+          }
+        },
+        {
+          "prediction_id": "pred-6-22",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4453,
+          "box_pct": {
+            "x": 98.988,
+            "y": 47.902,
+            "width": 0.987,
+            "height": 1.925
+          }
+        },
+        {
+          "prediction_id": "pred-6-23",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4226,
+          "box_pct": {
+            "x": 50.025,
+            "y": 38.425,
+            "width": 1.876,
+            "height": 1.086
+          }
+        },
+        {
+          "prediction_id": "pred-6-24",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4207,
+          "box_pct": {
+            "x": 74.556,
+            "y": 24.358,
+            "width": 2.122,
+            "height": 2.073
+          }
+        }
+      ]
+    },
+    {
+      "frame_index": 7,
+      "flight_date": "2023-04-04",
+      "image": {
+        "url": "/crops/6thBridge_2023_30/6thBridge_04_04_2023__same_area.jpg",
+        "width_px": 2037,
+        "height_px": 2037,
+        "ground_sample_distance_m": 0.0089
+      },
+      "predictions": [
+        {
+          "prediction_id": "pred-7-0",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7618,
+          "box_pct": {
+            "x": 23.54,
+            "y": 63.795,
+            "width": 1.571,
+            "height": 1.522
+          }
+        },
+        {
+          "prediction_id": "pred-7-1",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7508,
+          "box_pct": {
+            "x": 15.685,
+            "y": 45.434,
+            "width": 1.865,
+            "height": 1.865
+          }
+        },
+        {
+          "prediction_id": "pred-7-2",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7144,
+          "box_pct": {
+            "x": 8.125,
+            "y": 3.216,
+            "width": 1.473,
+            "height": 1.522
+          }
+        },
+        {
+          "prediction_id": "pred-7-3",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.714,
+          "box_pct": {
+            "x": 3.461,
+            "y": 87.801,
+            "width": 1.473,
+            "height": 1.473
+          }
+        },
+        {
+          "prediction_id": "pred-7-4",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6902,
+          "box_pct": {
+            "x": 9.156,
+            "y": 90.353,
+            "width": 1.522,
+            "height": 1.522
+          }
+        },
+        {
+          "prediction_id": "pred-7-5",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6709,
+          "box_pct": {
+            "x": 29.283,
+            "y": 83.775,
+            "width": 1.62,
+            "height": 1.62
+          }
+        },
+        {
+          "prediction_id": "pred-7-6",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6661,
+          "box_pct": {
+            "x": 33.211,
+            "y": 19.023,
+            "width": 2.062,
+            "height": 2.111
+          }
+        },
+        {
+          "prediction_id": "pred-7-7",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.664,
+          "box_pct": {
+            "x": 54.124,
+            "y": 61.782,
+            "width": 1.669,
+            "height": 1.669
+          }
+        },
+        {
+          "prediction_id": "pred-7-8",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6434,
+          "box_pct": {
+            "x": 55.744,
+            "y": 62.764,
+            "width": 1.62,
+            "height": 1.62
+          }
+        },
+        {
+          "prediction_id": "pred-7-9",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6272,
+          "box_pct": {
+            "x": 77.737,
+            "y": 63.058,
+            "width": 1.473,
+            "height": 1.473
+          }
+        },
+        {
+          "prediction_id": "pred-7-10",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5673,
+          "box_pct": {
+            "x": 71.404,
+            "y": 58.493,
+            "width": 1.571,
+            "height": 1.571
+          }
+        },
+        {
+          "prediction_id": "pred-7-11",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.554,
+          "box_pct": {
+            "x": 83.775,
+            "y": 49.018,
+            "width": 1.816,
+            "height": 1.816
+          }
+        },
+        {
+          "prediction_id": "pred-7-12",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5498,
+          "box_pct": {
+            "x": 32.671,
+            "y": 39.003,
+            "width": 1.571,
+            "height": 1.571
+          }
+        },
+        {
+          "prediction_id": "pred-7-13",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5389,
+          "box_pct": {
+            "x": 47.398,
+            "y": 68.409,
+            "width": 1.62,
+            "height": 1.62
+          }
+        },
+        {
+          "prediction_id": "pred-7-14",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5357,
+          "box_pct": {
+            "x": 16.716,
+            "y": 42.096,
+            "width": 1.669,
+            "height": 1.669
+          }
+        },
+        {
+          "prediction_id": "pred-7-15",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4854,
+          "box_pct": {
+            "x": 52.946,
+            "y": 55.842,
+            "width": 1.915,
+            "height": 1.865
+          }
+        },
+        {
+          "prediction_id": "pred-7-16",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4744,
+          "box_pct": {
+            "x": 98.552,
+            "y": 46.465,
+            "width": 1.375,
+            "height": 1.865
+          }
+        },
+        {
+          "prediction_id": "pred-7-17",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4674,
+          "box_pct": {
+            "x": 45.287,
+            "y": 1.006,
+            "width": 1.964,
+            "height": 1.915
+          }
+        },
+        {
+          "prediction_id": "pred-7-18",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.454,
+          "box_pct": {
+            "x": 13.083,
+            "y": 18.238,
+            "width": 1.571,
+            "height": 1.571
+          }
+        },
+        {
+          "prediction_id": "pred-7-19",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4362,
+          "box_pct": {
+            "x": 37.678,
+            "y": 5.277,
+            "width": 1.865,
+            "height": 2.013
+          }
+        },
+        {
+          "prediction_id": "pred-7-20",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4166,
+          "box_pct": {
+            "x": 23.638,
+            "y": 31.001,
+            "width": 1.718,
+            "height": 1.669
+          }
+        }
+      ]
+    },
+    {
+      "frame_index": 8,
+      "flight_date": "2023-04-15",
+      "image": {
+        "url": "/crops/6thBridge_2023_30/6thBridge_04_15_2023__same_area.jpg",
+        "width_px": 2030,
+        "height_px": 2030,
+        "ground_sample_distance_m": 0.0089
+      },
+      "predictions": [
+        {
+          "prediction_id": "pred-8-0",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7394,
+          "box_pct": {
+            "x": 30.567,
+            "y": 59.286,
+            "width": 2.069,
+            "height": 2.02
+          }
+        },
+        {
+          "prediction_id": "pred-8-1",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7007,
+          "box_pct": {
+            "x": 14.754,
+            "y": 43.374,
+            "width": 1.97,
+            "height": 1.97
+          }
+        },
+        {
+          "prediction_id": "pred-8-2",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6937,
+          "box_pct": {
+            "x": 23.621,
+            "y": 30.616,
+            "width": 2.118,
+            "height": 2.118
+          }
+        },
+        {
+          "prediction_id": "pred-8-3",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6893,
+          "box_pct": {
+            "x": 30.764,
+            "y": 40.862,
+            "width": 1.97,
+            "height": 1.97
+          }
+        },
+        {
+          "prediction_id": "pred-8-4",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6865,
+          "box_pct": {
+            "x": 22.635,
+            "y": 33.621,
+            "width": 2.02,
+            "height": 2.02
+          }
+        },
+        {
+          "prediction_id": "pred-8-5",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6848,
+          "box_pct": {
+            "x": 96.429,
+            "y": 46.084,
+            "width": 2.217,
+            "height": 2.217
+          }
+        },
+        {
+          "prediction_id": "pred-8-6",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6652,
+          "box_pct": {
+            "x": 16.823,
+            "y": 42.98,
+            "width": 2.02,
+            "height": 1.97
+          }
+        },
+        {
+          "prediction_id": "pred-8-7",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6632,
+          "box_pct": {
+            "x": 9.335,
+            "y": 94.458,
+            "width": 1.921,
+            "height": 1.921
+          }
+        },
+        {
+          "prediction_id": "pred-8-8",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.638,
+          "box_pct": {
+            "x": 18.153,
+            "y": 70.862,
+            "width": 2.118,
+            "height": 2.118
+          }
+        },
+        {
+          "prediction_id": "pred-8-9",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6366,
+          "box_pct": {
+            "x": 67.611,
+            "y": 42.34,
+            "width": 2.167,
+            "height": 2.167
+          }
+        },
+        {
+          "prediction_id": "pred-8-10",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6351,
+          "box_pct": {
+            "x": 28.448,
+            "y": 84.163,
+            "width": 2.02,
+            "height": 2.02
+          }
+        },
+        {
+          "prediction_id": "pred-8-11",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6313,
+          "box_pct": {
+            "x": 78.498,
+            "y": 47.463,
+            "width": 2.118,
+            "height": 2.167
+          }
+        },
+        {
+          "prediction_id": "pred-8-12",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6077,
+          "box_pct": {
+            "x": 84.261,
+            "y": 49.483,
+            "width": 2.118,
+            "height": 2.118
+          }
+        },
+        {
+          "prediction_id": "pred-8-13",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5782,
+          "box_pct": {
+            "x": 74.507,
+            "y": 55.493,
+            "width": 2.118,
+            "height": 2.118
+          }
+        },
+        {
+          "prediction_id": "pred-8-14",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5417,
+          "box_pct": {
+            "x": 45.099,
+            "y": 0.468,
+            "width": 2.167,
+            "height": 2.167
+          }
+        },
+        {
+          "prediction_id": "pred-8-15",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4556,
+          "box_pct": {
+            "x": 38.399,
+            "y": 6.823,
+            "width": 1.034,
+            "height": 1.97
+          }
+        },
+        {
+          "prediction_id": "pred-8-16",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4507,
+          "box_pct": {
+            "x": 24.261,
+            "y": 69.187,
+            "width": 2.167,
+            "height": 2.217
+          }
+        },
+        {
+          "prediction_id": "pred-8-17",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4498,
+          "box_pct": {
+            "x": 37.808,
+            "y": 5.049,
+            "width": 1.576,
+            "height": 2.02
+          }
+        },
+        {
+          "prediction_id": "pred-8-18",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.4445,
+          "box_pct": {
+            "x": 73.768,
+            "y": 24.754,
+            "width": 2.118,
+            "height": 2.069
+          }
+        },
+        {
+          "prediction_id": "pred-8-19",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.417,
+          "box_pct": {
+            "x": 66.626,
+            "y": 59.926,
+            "width": 2.02,
+            "height": 2.02
+          }
+        }
+      ]
+    },
+    {
+      "frame_index": 9,
+      "flight_date": "2023-04-20",
+      "image": {
+        "url": "/crops/6thBridge_2023_30/6thBridge_04_20_2023__same_area.jpg",
+        "width_px": 2019,
+        "height_px": 2019,
+        "ground_sample_distance_m": 0.0089
+      },
+      "predictions": [
+        {
+          "prediction_id": "pred-9-0",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.8155,
+          "box_pct": {
+            "x": 10.971,
+            "y": 43.858,
+            "width": 1.783,
+            "height": 1.833
+          }
+        },
+        {
+          "prediction_id": "pred-9-1",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7749,
+          "box_pct": {
+            "x": 62.878,
+            "y": 38.856,
+            "width": 1.932,
+            "height": 1.932
+          }
+        },
+        {
+          "prediction_id": "pred-9-2",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7473,
+          "box_pct": {
+            "x": 72.585,
+            "y": 49.307,
+            "width": 1.833,
+            "height": 1.833
+          }
+        },
+        {
+          "prediction_id": "pred-9-3",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7457,
+          "box_pct": {
+            "x": 35.934,
+            "y": 67.732,
+            "width": 1.684,
+            "height": 1.684
+          }
+        },
+        {
+          "prediction_id": "pred-9-4",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7217,
+          "box_pct": {
+            "x": 29.148,
+            "y": 67.187,
+            "width": 1.882,
+            "height": 1.833
+          }
+        },
+        {
+          "prediction_id": "pred-9-5",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7205,
+          "box_pct": {
+            "x": 84.423,
+            "y": 43.858,
+            "width": 1.634,
+            "height": 1.634
+          }
+        },
+        {
+          "prediction_id": "pred-9-6",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.7177,
+          "box_pct": {
+            "x": 22.66,
+            "y": 42.571,
+            "width": 1.833,
+            "height": 1.833
+          }
+        },
+        {
+          "prediction_id": "pred-9-7",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6921,
+          "box_pct": {
+            "x": 78.083,
+            "y": 45.691,
+            "width": 1.684,
+            "height": 1.634
+          }
+        },
+        {
+          "prediction_id": "pred-9-8",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6859,
+          "box_pct": {
+            "x": 54.309,
+            "y": 56.835,
+            "width": 1.783,
+            "height": 1.783
+          }
+        },
+        {
+          "prediction_id": "pred-9-9",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6804,
+          "box_pct": {
+            "x": 25.681,
+            "y": 25.978,
+            "width": 1.932,
+            "height": 1.882
+          }
+        },
+        {
+          "prediction_id": "pred-9-10",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6759,
+          "box_pct": {
+            "x": 19.193,
+            "y": 44.403,
+            "width": 1.932,
+            "height": 1.932
+          }
+        },
+        {
+          "prediction_id": "pred-9-11",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.6706,
+          "box_pct": {
+            "x": 37.667,
+            "y": 3.64,
+            "width": 1.684,
+            "height": 2.179
+          }
+        },
+        {
+          "prediction_id": "pred-9-12",
+          "model_version": null,
+          "label": "Bird",
+          "species": null,
+          "score": 0.5639,
+          "box_pct": {
+            "x": 22.957,
+            "y": 29.198,
+            "width": 2.08,
+            "height": 2.08
+          }
+        }
+      ]
+    }
+  ]
+}

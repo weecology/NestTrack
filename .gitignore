@@ -216,3 +216,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Lab data. Raw files from Henry and the JPEGs made from them. Never committed.
+/lab_data/
+/crops/
