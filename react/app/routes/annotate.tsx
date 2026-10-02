@@ -3,6 +3,7 @@ import { Viewer } from "../components/annotator/viewer";
 import { Selector } from "../components/annotator/selector";
 import { useState } from "react";
 import type { Sequence } from "~/types/sequence";
+import { API_URL } from "~/config/api";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -17,7 +18,7 @@ export default function Annotate() {
   const loadSequence = async (sequenceId: string) => {
     try {
       const response = await fetch(
-        `http://localhost:5000/api/sequences/${sequenceId}`
+        `${API_URL}/sequences/${sequenceId}`
       );
 
       if (!response.ok) {

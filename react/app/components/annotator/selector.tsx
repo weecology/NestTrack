@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { API_URL } from "~/config/api";
 
 interface SelectorProps {
   onSelectSequence: (sequence: string) => void;
@@ -12,7 +13,7 @@ export function Selector({onSelectSequence} : SelectorProps) {
     //to-do add refresh button that uses this
     const fetchSequences = async () => {
             try {
-                const response = await fetch("http://localhost:5000/api/sequences");
+                const response = await fetch(`${API_URL}/sequences`);
 
                 if (!response.ok) {
                     throw new Error(`Failed to fetch sequences: ${response.status}`);
