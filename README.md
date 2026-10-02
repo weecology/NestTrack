@@ -43,7 +43,7 @@ Each sequence file has a `source` block saying where it came from: the lab's sam
 
 ## Lab data
 
-The real images come from Henry's Dropbox folder `Nest_track_CIS4301`, one folder per site. Each site folder has `birds10/geotiffs/` and `birds30/geotiffs/` with one GeoTIFF per flight date, and next to each a `birds10_predicts/` or `birds30_predicts/` folder with one CSV of the model's boxes per date plus a `summary.csv`. Ask Henry or Dr. White for access, since students can't get UF Dropbox.
+The real images come from Henry's Dropbox folder `Nest_track_CIS4301`, one folder per site. Each site folder has `birds10/geotiffs/` and `birds30/geotiffs/` with one GeoTIFF per flight date, and next to each a `birds10_predicts/` or `birds30_predicts/` folder with one CSV of the model's boxes per date plus a `summary.csv`. Students can't get UF Dropbox, so there's a copy on Jolina's UF OneDrive, and the link is in the team Discord.
 
 Unzip a site into `lab_data/`. Install what the API and the import need, once per venv, with `pip install -r api/requirements.txt`. Then from the repo root:
 
