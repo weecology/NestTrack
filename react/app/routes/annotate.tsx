@@ -18,7 +18,7 @@ export default function Annotate() {
   const loadSequence = async (sequenceId: string) => {
     try {
       const response = await fetch(
-        `${API_URL}/sequences/${sequenceId}`
+        `${API_URL}/api/sequences/${sequenceId}`
       );
 
       if (!response.ok) {

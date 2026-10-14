@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Sequence } from "~/types/sequence";
+import { API_URL } from "~/config/api";
 
 interface ViewerProps {
   sequence: Sequence | null;
@@ -56,7 +57,7 @@ export function Viewer({sequence} : ViewerProps) {
       </p>
       <div className="flex items-start justify-start overflow-hidden py-4">
         <img
-        src={`/test_sequence/${frame.image.url}`}
+        src={`${API_URL}${frame.image.url}`}
         alt={frame.flight_date}
         className="h-full w-full object-contain object-top-left"
         />

@@ -13,7 +13,7 @@ export function Selector({onSelectSequence} : SelectorProps) {
     //to-do add refresh button that uses this
     const fetchSequences = async () => {
             try {
-                const response = await fetch(`${API_URL}/sequences`);
+                const response = await fetch(`${API_URL}/api/sequences`);
 
                 if (!response.ok) {
                     throw new Error(`Failed to fetch sequences: ${response.status}`);
