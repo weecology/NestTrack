@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import type { Sequence } from "~/types/sequence";
+import type { Frame, Sequence } from "~/types/sequence";
 import { useCanvas } from "./useCanvas";
 
 import { API_URL } from "~/config/api";
@@ -16,7 +16,7 @@ interface ViewerProps {
 // use this once Timeline is implemented
 
 export function Viewer({sequence} : ViewerProps) {
-
+  const [isLoaded, setLoaded] = useState<Boolean | null>(false);
   // Pan and Zoom Hook
   const { reset, bind, bindStyle, transformStyle } = useCanvas();
 
@@ -24,20 +24,25 @@ export function Viewer({sequence} : ViewerProps) {
   /////// Move to Timeline component when implementing it vvv
   // (these are frame select controls)
   const [frameIndex, setFrameIndex] = useState(0);
-  const frame = sequence.frames[frameIndex];
+  const [frame, setFrame] = useState<Frame | null>(null);
+
+  const incrementFrame = (increment : number) => {
+    if (frameIndex + increment > sequence.frames.length - 1) return;
+    else if (frameIndex + increment < 0) return;
+    else setFrameIndex((i) => i + increment);
+    setLoaded(false);
+  };
 
   
   // Arrow Key Control
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "ArrowLeft") {
-        setFrameIndex((i) => Math.max(0, i - 1));
+        incrementFrame(-1);
       }
 
       if (event.key === "ArrowRight") {
-        setFrameIndex((i) =>
-          Math.min(sequence.frames.length - 1, i + 1)
-        );
+        incrementFrame(1);
       }
     };
 
@@ -52,7 +57,13 @@ export function Viewer({sequence} : ViewerProps) {
   // Resets frame index when sequence changes, based on its sequence_id
   useEffect(() => {
     setFrameIndex(0);
+    setFrame(sequence.frames[frameIndex]);
+    setLoaded(false);
   }, [sequence?.sequence_id]);
+
+  useEffect(() => {
+    setFrame(sequence.frames[frameIndex]);
+  }, [frameIndex]);
 
   ////// Move to Timeline component when implementing it ^^^
 
@@ -63,8 +74,8 @@ export function Viewer({sequence} : ViewerProps) {
         Sequence: {sequence.sequence_id}
       </p>
       <div className="flex-1 items-start justify-start overflow-hidden py-4">
-        <div className="bg-[#141418] border-[#282830] border border-solid rounded-md h-full w-full flex object-contain object-center overflow-hidden select-none touch-none"
-        style={bindStyle}
+        {frame && isLoaded !== null ? 
+        <div className="bg-[#141418] border-[#282830] border border-solid rounded-md h-full w-full flex object-contain object-center overflow-hidden select-none touch-none" style={bindStyle}
         {...bind}
         >
           <div style={transformStyle} className="h-full w-full">
@@ -73,26 +84,34 @@ export function Viewer({sequence} : ViewerProps) {
             alt={String(frame.flight_date)}
             draggable={false}
             className="h-full w-full object-contain object-center"
+            style={{filter: isLoaded ? "blur(0px)" : "blur(10px)"}}
+            onLoad={() => setLoaded(true)}
+            onError={(e) => {setLoaded(null); e.currentTarget.style.display = 'none';}}
             />
           </div>
+        </div> :
+        <div className="flex h-full items-center justify-center">
+          <p className="text-[#626272] text-[16px]">
+            {isLoaded === null ? "Error loading image" : "No sequence selected"}
+          </p>
         </div>
+      }
       </div>
-
       <div className="flex shrink-0 items-center gap-4">
         <button
           disabled={frameIndex === 0}
-          onClick={() => setFrameIndex((i) => i - 1)}
+          onClick={() => incrementFrame(-1)}
         >
           Previous
         </button>
 
         <span className="text-white">
-          {String(frame.flight_date)} ({frameIndex + 1}/{sequence.frames.length})
+          {frame ? String(frame.flight_date) : "N/A"} ({frameIndex + 1}/{sequence.frames.length})
         </span>
 
         <button
           disabled={frameIndex === sequence.frames.length - 1}
-          onClick={() => setFrameIndex((i) => i + 1)}
+          onClick={() => incrementFrame(1)}
         >
           Next
         </button>
