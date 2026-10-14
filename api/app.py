@@ -68,12 +68,20 @@ def save_annotations(sequence_id):
     sequence_dir = ANNOTATIONS_DIR / sequence_id
     sequence_dir.mkdir(parents=True, exist_ok=True)
 
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    path = sequence_dir / f"{timestamp}.json"
+    while True:
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        path = sequence_dir / f"{timestamp}.json"
 
-    with path.open("x", encoding="utf-8") as f:
-        json.dump(annotation, f, indent=2)
-        f.write("\n")
+        try:
+            f = path.open("x", encoding="utf-8")
+        except FileExistsError:
+            continue
+
+        with f:
+            json.dump(annotation, f, indent=2)
+            f.write("\n")
+
+        break
 
     return jsonify({"saved": path.name}), 201
 
