@@ -26,11 +26,16 @@ export function Viewer({sequence} : ViewerProps) {
   const [frameIndex, setFrameIndex] = useState(0);
   const [frame, setFrame] = useState<Frame | null>(null);
 
-  const incrementFrame = (increment : number) => {
-    if (frameIndex + increment > sequence.frames.length - 1) return;
-    else if (frameIndex + increment < 0) return;
-    else setFrameIndex((i) => i + increment);
-    setLoaded(false);
+  const incrementFrame = (increment: number) => {
+    setFrameIndex((i) => {
+      const nextIndex = i + increment;
+
+      if (nextIndex < 0 || nextIndex >= sequence.frames.length) {
+        return i;
+      }
+
+      return nextIndex;
+    });
   };
 
   
@@ -63,6 +68,7 @@ export function Viewer({sequence} : ViewerProps) {
 
   useEffect(() => {
     setFrame(sequence.frames[frameIndex]);
+    setLoaded(false);
   }, [frameIndex]);
 
   ////// Move some to Timeline component when implementing it ^^^
@@ -110,7 +116,7 @@ export function Viewer({sequence} : ViewerProps) {
         </span>
 
         <button
-          disabled={frameIndex === sequence.frames.length - 1}
+          //disabled={frameIndex === sequence.frames.length - 1}
           onClick={() => incrementFrame(1)}
         >
           Next
