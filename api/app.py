@@ -1,15 +1,17 @@
 import json
 import os
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 
-from flask import Flask, abort, send_from_directory, jsonify
+from flask import Flask, abort, send_from_directory, jsonify, request
 
 # data/ and crops/ sit next to api/, one level up from this file. Building the
 # paths from this file's location means the app runs from any working directory.
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 CROPS_DIR = ROOT / "crops"
+ANNOTATIONS_DIR = ROOT / "annotations"
 
 # {site}_{year}_{sample_id}, e.g. Joule_2026_7. See "Sequence ids" in the README.
 SEQUENCE_ID = re.compile(r"[A-Za-z0-9]+_[0-9]{4}_[0-9]+")
@@ -46,6 +48,42 @@ def get_sequence(sequence_id):
     if sequence.get("sequence_id") != sequence_id:
         abort(404)
     return sequence
+
+
+@app.post("/api/sequences/<sequence_id>/annotations")
+def save_annotations(sequence_id):
+    if not SEQUENCE_ID.fullmatch(sequence_id):
+        abort(404)
+    sequence_path = DATA_DIR / f"{sequence_id}.json"
+    if not sequence_path.is_file():
+        abort(404)
+    with sequence_path.open(encoding="utf-8") as f:
+        sequence = json.load(f)
+    if sequence.get("sequence_id") != sequence_id:
+        abort(404)
+    annotation = request.get_json(silent=True)
+    if not isinstance(annotation, dict):
+        abort(400)
+
+    sequence_dir = ANNOTATIONS_DIR / sequence_id
+    sequence_dir.mkdir(parents=True, exist_ok=True)
+
+    while True:
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        path = sequence_dir / f"{timestamp}.json"
+
+        try:
+            f = path.open("x", encoding="utf-8")
+        except FileExistsError:
+            continue
+
+        with f:
+            json.dump(annotation, f, indent=2)
+            f.write("\n")
+
+        break
+
+    return jsonify({"saved": path.name}), 201
 
 
 @app.get("/crops/<sequence_id>/<filename>")
