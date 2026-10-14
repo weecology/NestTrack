@@ -20,7 +20,6 @@ export const useCanvas = (options: CanvasOptions = {}) => {
 
   // zoom
   const handleWheel = (e: WheelEvent<HTMLElement>) => {
-    e.preventDefault();
 
     const container = containerRef.current || e.currentTarget;
     if (!container) return;
