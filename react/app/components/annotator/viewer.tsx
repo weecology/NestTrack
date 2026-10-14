@@ -21,7 +21,7 @@ export function Viewer({sequence} : ViewerProps) {
   const { reset, bind, bindStyle, transformStyle } = useCanvas();
 
 
-  /////// Move to Timeline component when implementing it vvv
+  /////// Move some to Timeline component when implementing it vvv
   // (these are frame select controls)
   const [frameIndex, setFrameIndex] = useState(0);
   const [frame, setFrame] = useState<Frame | null>(null);
@@ -65,7 +65,7 @@ export function Viewer({sequence} : ViewerProps) {
     setFrame(sequence.frames[frameIndex]);
   }, [frameIndex]);
 
-  ////// Move to Timeline component when implementing it ^^^
+  ////// Move some to Timeline component when implementing it ^^^
 
   // To do: add a loading indicator when image is not loaded
   return (
@@ -92,7 +92,7 @@ export function Viewer({sequence} : ViewerProps) {
         </div> :
         <div className="flex h-full items-center justify-center">
           <p className="text-[#626272] text-[16px]">
-            {isLoaded === null ? "Error loading image" : "No sequence selected"}
+            {isLoaded === null && frame !== null ? "Error loading image from: " + frame.image.url  : "No sequence selected"}
           </p>
         </div>
       }
