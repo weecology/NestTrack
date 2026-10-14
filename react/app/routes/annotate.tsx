@@ -2,7 +2,7 @@ import type { Route } from "./+types/home";
 import { Viewer } from "../components/annotator/viewer";
 import { Selector } from "../components/annotator/selector";
 import { useState } from "react";
-import type { Sequence } from "~/types/sequence";
+import type { Frame, Sequence } from "~/types/sequence";
 import { API_URL } from "~/config/api";
 
 export function meta({}: Route.MetaArgs) {
@@ -28,7 +28,11 @@ export default function Annotate() {
 
       const data: Sequence = await response.json();
 
-      setSelectedSequence(data);
+      const unsortedFrames = data.frames || [];
+      const sortedFrames = [...unsortedFrames].sort((a: Frame, b: Frame) => new Date(a.flight_date).getTime() - new Date(b.flight_date).getTime());
+      setSelectedSequence({...data, frames: sortedFrames});
+
+      selectedSequence?.frames
     } catch (error) {
       console.error("Error loading sequence: " + sequenceId, error);
     }
@@ -41,9 +45,13 @@ export default function Annotate() {
         onSelectSequence={fetchSequence}
       />
       <main className="flex-1">
-        <Viewer 
-          sequence={selectedSequence}
-        />
+        {selectedSequence ? <Viewer sequence={selectedSequence}/> : 
+          <div className="flex h-full items-center justify-center">
+            <p className="text-[#626272] text-[16px]">
+              No sequence selected
+            </p>
+          </div>
+        }
       </main>
     </div>
   );

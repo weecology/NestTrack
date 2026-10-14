@@ -1,8 +1,9 @@
 export interface Sequence {
+  schema_version: string;
+
   sequence_id: string;
   site: string;
   season: number;
-  crs: string;
 
   center: {
     lon: number;
@@ -10,6 +11,9 @@ export interface Sequence {
   };
 
   source: {
+    crop_set: string;
+    lab_folder: string;
+
     sample_id: number;
     nest_id: number;
     species: string;
@@ -19,12 +23,21 @@ export interface Sequence {
 
   verdict: {
     nest_present: boolean;
-    confidence: string;
+    confidence: number;
     notes: string;
   };
 
   tracks: Track[];
   frames: Frame[];
+
+  session: {
+    annotator: string;
+    opened_at: Date;
+    submitted_at: Date;
+    duration_seconds: number;
+    pre_labels_shown: boolean;
+    note: string;
+  };
 }
 
 export interface Track {
@@ -36,7 +49,7 @@ export interface Track {
 
 export interface Frame {
   frame_index: number;
-  flight_date: string;
+  flight_date: Date;
   image: {
     url: string;
     width_px: number;
@@ -56,19 +69,13 @@ export interface Frame {
 export interface Prediction {
   prediction_id: string;
   model_version: string;
-  species: string;
+  species: string | null;
   score: number;
   box_pct: {
     x: number;
     y: number;
     width: number;
     height: number;
-  };
-  box_geo: {
-    west: number;
-    south: number;
-    east: number;
-    north: number;
   };
 }
 
@@ -83,10 +90,5 @@ export interface Annotation {
     width: number;
     height: number;
   };
-  box_geo: {
-    west: number;
-    south: number;
-    east: number;
-    north: number;
-  };
+  note: string;
 }

@@ -5,7 +5,7 @@ import { useCanvas } from "./useCanvas";
 import { API_URL } from "~/config/api";
 
 interface ViewerProps {
-  sequence: Sequence | null;
+  sequence: Sequence;
 }
 
 // interface ViewerProps {
@@ -16,15 +16,6 @@ interface ViewerProps {
 // use this once Timeline is implemented
 
 export function Viewer({sequence} : ViewerProps) {
-  if (sequence === null) {
-  return (
-    <div className="flex h-full items-center justify-center">
-      <p className="text-[#626272] text-[16px]">
-        No sequence selected
-      </p>
-    </div>
-  );
-  }
 
   // Pan and Zoom Hook
   const { reset, bind, bindStyle, transformStyle } = useCanvas();
@@ -65,7 +56,6 @@ export function Viewer({sequence} : ViewerProps) {
 
   ////// Move to Timeline component when implementing it ^^^
 
-
   // To do: add a loading indicator when image is not loaded
   return (
     <div className="flex h-full flex-col justify-start p-4">
@@ -80,7 +70,7 @@ export function Viewer({sequence} : ViewerProps) {
           <div style={transformStyle} className="h-full w-full">
             <img
             src={`${API_URL}${frame.image.url}`}
-            alt={frame.flight_date}
+            alt={String(frame.flight_date)}
             draggable={false}
             className="h-full w-full object-contain object-center"
             />
@@ -97,7 +87,7 @@ export function Viewer({sequence} : ViewerProps) {
         </button>
 
         <span className="text-white">
-          {frame.flight_date} ({frameIndex + 1}/{sequence.frames.length})
+          {String(frame.flight_date)} ({frameIndex + 1}/{sequence.frames.length})
         </span>
 
         <button
