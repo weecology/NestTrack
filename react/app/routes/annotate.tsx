@@ -15,7 +15,8 @@ export function meta({}: Route.MetaArgs) {
 export default function Annotate() {
   const [selectedSequence, setSelectedSequence] = useState<Sequence | null>(null);
 
-  const loadSequence = async (sequenceId: string) => {
+  // Fetches the sequence chosen by the selector component
+  const fetchSequence = async (sequenceId: string) => {
     try {
       const response = await fetch(
         `${API_URL}/api/sequences/${sequenceId}`
@@ -37,7 +38,7 @@ export default function Annotate() {
   return (
     <div className="flex h-screen">
       <Selector 
-        onSelectSequence={loadSequence}
+        onSelectSequence={fetchSequence}
       />
       <main className="flex-1">
         <Viewer 
