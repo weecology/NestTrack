@@ -1,7 +1,8 @@
 import type { Route } from "./+types/home";
 import { Viewer } from "../components/annotator/viewer";
 import { Selector } from "../components/annotator/selector";
-import { useState } from "react";
+import { Timeline } from "~/components/annotator/timeline";
+import { useEffect, useState } from "react";
 import type { Frame, Sequence } from "~/types/sequence";
 import { API_URL } from "~/config/api";
 
@@ -14,45 +15,33 @@ export function meta({}: Route.MetaArgs) {
 
 export default function Annotate() {
   const [selectedSequence, setSelectedSequence] = useState<Sequence | null>(null);
+  const [selectedFrames, setSelectedFrames] = useState<Frame[]>([]);
+  const [activeFrame, setActiveFrame] = useState(0);
 
-  // Fetches the sequence chosen by the selector component
-  const fetchSequence = async (sequenceId: string) => {
-    try {
-      const response = await fetch(
-        `${API_URL}/api/sequences/${sequenceId}`
-      );
 
-      if (!response.ok) {
-        throw new Error(`Failed to fetch sequence: ${response.status}`);
-      }
-
-      const data: Sequence = await response.json();
-
-      const unsortedFrames = data.frames || [];
-      const sortedFrames = [...unsortedFrames].sort((a: Frame, b: Frame) => new Date(a.flight_date).getTime() - new Date(b.flight_date).getTime());
-      setSelectedSequence({...data, frames: sortedFrames});
-
-      selectedSequence?.frames
-    } catch (error) {
-      console.error("Error loading sequence: " + sequenceId, error);
-    }
-  };
+  useEffect(() => {
+    setActiveFrame(0);
+    setSelectedFrames([]);
+  }, [selectedSequence?.sequence_id]);
 
 
   return (
-    <div className="flex h-screen">
+    <div className="flex flex-row w-screen h-screen overflow-clip">
       <Selector 
-        onSelectSequence={fetchSequence}
+        onSelectSequence={setSelectedSequence}
       />
-      <main className="flex-1">
-        {selectedSequence ? <Viewer sequence={selectedSequence}/> : 
-          <div className="flex h-full items-center justify-center">
-            <p className="text-[#626272] text-[16px]">
-              No sequence selected
-            </p>
-          </div>
-        }
-      </main>
+      {selectedSequence ? 
+      <div className="flex flex-col gap-4 w-full h-screen">
+        <Viewer frame={selectedSequence?.frames[activeFrame]} placingAnnotation={false} onPlaceAnnotation={(x: number, y: number) => {}}/> 
+        <Timeline frames={selectedSequence?.frames} selectedFrames={selectedFrames} activeFrame={activeFrame} onSelectFrames={setSelectedFrames} onActiveFrame={setActiveFrame}/>
+      </div>
+      : 
+      <div className="flex justify-center items-center w-full h-full">
+        <p className="text-[#626272] text-[16px]">
+          No sequence selected
+        </p>
+      </div>
+      }
     </div>
   );
 }

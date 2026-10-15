@@ -87,7 +87,7 @@ export const useCanvas = (options: CanvasOptions = {}) => {
     bindStyle: {
       cursor: isDragging ? "grabbing" : "grab"
     },
-    transformStyle: {
+    canvasStyle: {
       transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`,
       transition: isDragging ? "none" : "transform 0.1s ease-out",
     },
