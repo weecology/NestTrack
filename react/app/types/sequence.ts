@@ -1,0 +1,94 @@
+export interface Sequence {
+  schema_version: string;
+
+  sequence_id: string;
+  site: string;
+  season: number;
+
+  center: {
+    lon: number;
+    lat: number;
+  };
+
+  source: {
+    crop_set: string;
+    lab_folder: string;
+
+    sample_id: number;
+    nest_id: number;
+    species: string;
+    lat: number;
+    long: number;
+  };
+
+  verdict: {
+    nest_present: boolean;
+    confidence: number;
+    notes: string;
+  };
+
+  tracks: Track[];
+  frames: Frame[];
+
+  session: {
+    annotator: string;
+    opened_at: Date;
+    submitted_at: Date;
+    duration_seconds: number;
+    pre_labels_shown: boolean;
+    note: string;
+  };
+}
+
+export interface Track {
+  track_id: string;
+  species: string;
+  is_nest_occupant: boolean;
+  note: string;
+}
+
+export interface Frame {
+  frame_index: number;
+  flight_date: Date;
+  image: {
+    url: string;
+    width_px: number;
+    height_px: number;
+    ground_sample_distance_m: number;
+    bounds: {
+      west: number;
+      south: number;
+      east: number;
+      north: number;
+    };
+  };
+  predictions: Prediction[];
+  annotations: Annotation[];
+}
+
+export interface Prediction {
+  prediction_id: string;
+  model_version: string;
+  species: string | null;
+  score: number;
+  box_pct: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  };
+}
+
+export interface Annotation {
+  annotation_id: string;
+  track_id: string;
+  from_prediction: string | null;
+  action: string;
+  box_pct: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  };
+  note: string;
+}

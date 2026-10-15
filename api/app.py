@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from flask import Flask, abort, send_from_directory, jsonify, request
+from flask_cors import CORS # for local testing
 
 # data/ and crops/ sit next to api/, one level up from this file. Building the
 # paths from this file's location means the app runs from any working directory.
@@ -20,7 +21,7 @@ SEQUENCE_ID = re.compile(r"[A-Za-z0-9]+_[0-9]{4}_[0-9]+")
 CROP_FILE = re.compile(r"[A-Za-z0-9_]+\.jpg")
 
 app = Flask(__name__)
-
+CORS(app) # for local testing
 
 @app.get("/api/sequences")
 def list_sequences():
