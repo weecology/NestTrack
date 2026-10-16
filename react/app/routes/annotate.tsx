@@ -32,10 +32,10 @@ export default function Annotate() {
       />
       {selectedSequence ? 
       <div className="flex flex-col gap-4 p-4 w-full h-screen">
-        <p className="font-medium text-white shrink-0">
+        <p className="font-['Inter:Medium'] font-medium text-[#f1f1f4] text-[16px] whitespace-nowrap">
           Sequence: {selectedSequence.sequence_id}
         </p>
-        <Viewer frame={selectedSequence?.frames[activeFrame]} placingAnnotation={false} onPlaceAnnotation={(x: number, y: number) => {}}/> 
+        <Viewer frame={selectedSequence?.frames[activeFrame]} sequenceId={selectedSequence.sequence_id} placingAnnotation={false} onPlaceAnnotation={(x: number, y: number) => {}}/> 
         <Timeline frames={selectedSequence?.frames} selectedFrames={selectedFrames} activeFrame={activeFrame} onSelectFrames={setSelectedFrames} onActiveFrame={setActiveFrame}/>
       </div>
       : 

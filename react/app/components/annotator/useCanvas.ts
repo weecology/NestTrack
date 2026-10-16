@@ -93,7 +93,7 @@ export const useCanvas = (options: CanvasOptions = {}) => {
     },
     canvasStyle: {
       transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`,
-      transition: isDragging ? "none" : "transform 0.1s ease-out",
+      transition: isDragging ? "none" : "transform 0.1s",
     },
   };
 };

@@ -69,6 +69,7 @@ export interface Frame {
 export interface Prediction {
   prediction_id: string;
   model_version: string;
+  label: string | null;
   species: string | null;
   score: number;
   box_pct: {
