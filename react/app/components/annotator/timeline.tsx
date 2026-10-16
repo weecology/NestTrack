@@ -96,8 +96,8 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
 
 
   return (
-    <div className="p-4 pt-0 w-full h-32 shrink-0">
-      <div className="flex flex-col justify-between self-end bg-[#141418] p-2.5 border border-[#282830] border-solid rounded-lg w-full h-full">
+    <div className="w-full h-32 shrink-0">
+      <div className="flex flex-col justify-between self-end bg-[#141418] p-2.5 border border-[#282830] border-solid rounded-lg h-full">
         <div className="flex justify-between items-center mb-1.5 h-5">
           <p className="font-['Inter:Bold'] font-bold text-[#626272] text-[11px] uppercase">
             {" "}

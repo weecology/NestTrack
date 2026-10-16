@@ -27,8 +27,8 @@ export const useCanvas = (options: CanvasOptions = {}) => {
     const containerRect = container.getBoundingClientRect();
     
 
-    const scaleFactor = e.deltaY < 0 ? 1 + zoomSensitivity : 1 - zoomSensitivity;
-    const newScale = Math.max(minScale, Math.min(maxScale, scale * scaleFactor));
+    const scaleFactor = e.deltaY < 0 ? zoomSensitivity : -1 * zoomSensitivity;
+    const newScale = Math.max(minScale, Math.min(maxScale, scale + scaleFactor));
 
     const containerCenterX = containerRect.width / 2;
     const containerCenterY = containerRect.height / 2;
@@ -73,11 +73,15 @@ export const useCanvas = (options: CanvasOptions = {}) => {
     setPosition({ x: 0, y: 0 });
   };
 
+  const zoom = (direction : number) => {
+    const scaleFactor = direction < 0 ? zoomSensitivity : -1 * zoomSensitivity;
+    const newScale = Math.max(minScale, Math.min(maxScale, scale + scaleFactor));
+    setScale(newScale);
+  }
+
   return {
-    scale,
-    position,
-    isDragging,
     reset,
+    zoom,
     bind: {
       onWheel: handleWheel,
       onPointerDown: handlePointerDown,

@@ -31,8 +31,8 @@ export default function Annotate() {
         onSelectSequence={setSelectedSequence}
       />
       {selectedSequence ? 
-      <div className="flex flex-col gap-4 w-full h-screen">
-        <p className="p-4 pb-0 font-medium text-white shrink-0">
+      <div className="flex flex-col gap-4 p-4 w-full h-screen">
+        <p className="font-medium text-white shrink-0">
           Sequence: {selectedSequence.sequence_id}
         </p>
         <Viewer frame={selectedSequence?.frames[activeFrame]} placingAnnotation={false} onPlaceAnnotation={(x: number, y: number) => {}}/> 
