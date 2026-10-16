@@ -82,7 +82,7 @@ export function Viewer({frame, placingAnnotation, onPlaceAnnotation} : ViewerPro
         </div>
       :
       <div className="flex justify-center items-center h-full">
-        <p className="text-[#626272] text-[16px]">
+        <p className="p-4 text-[#626272] text-[16px]">
           {hasError ? `Error loading image from: ${frame?.image.url}` : "No sequence selected"}
         </p>
       </div>

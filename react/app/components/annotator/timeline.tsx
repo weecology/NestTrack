@@ -96,9 +96,9 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
 
 
   return (
-    <div className="w-full h-32 shrink-0">
-      <div className="flex flex-col justify-between self-end bg-[#141418] p-2.5 border border-[#282830] border-solid rounded-lg h-full">
-        <div className="flex justify-between items-center mb-1.5 h-5">
+    <div className="w-full min-w-0 h-32 shrink-0">
+      <div className="flex flex-col justify-between self-end gap-1 bg-[#141418] p-2.5 border border-[#282830] border-solid rounded-lg h-full">
+        <div className="flex justify-between items-center h-5">
           <p className="font-['Inter:Bold'] font-bold text-[#626272] text-[11px] uppercase">
             {" "}
             Timeline
@@ -136,13 +136,13 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
             </button>
           </div>
         </div>
-        {/* Timeline scroll row with left/right buttons */}
-        <div className="flex items-center gap-1.5">
+
+        <div className="flex items-center gap-1.5 w-full min-w-0 h-full">
           <button
             className="flex justify-center items-center bg-[#1c1c22] hover:bg-[#26262e] border border-[#282830] border-solid rounded-md size-7 transition-colors shrink-0"
             onClick={() => {
               const el = document.getElementById("timeline-scroll")
-              if (el) el.scrollLeft -= 160
+              if (el) el.scrollLeft -= 48
             }}
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
@@ -155,46 +155,41 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
               />
             </svg>
           </button>
-          <div
-            id="timeline-scroll"
-            className="flex flex-1 items-center gap-2.5 pb-0.5 overflow-x-auto overflow-y-visible"
-            style={{ scrollbarWidth: "none", scrollBehavior: "smooth" }}
+          <div 
+            className="flex flex-1 items-center gap-2 w-0 min-w-0 h-full overflow-x-auto scroll-smooth scrollbar-thin"
+            onWheel={(e) => {
+              e.currentTarget.scrollLeft += e.deltaY;
+            }}
           >
-          
             {frames ? 
               (frames.map((frame : Frame, index : number) => {
-              const pCount = 0;
-              const dCount = 0;
-              const total = pCount + dCount
+              const birdCount = 0;
+              const nestCount = 0;
+              const total = birdCount + nestCount
               const isSelected = selectedFrames.includes(frame);
               const isActive = index === activeFrame;
               const isHovered = hoveredBar === frame;
               return (
-                <div
+                <button
                   key={index}
-                  className="flex flex-col items-center gap-0.75 overflow-visible cursor-pointer shrink-0"
-                  style={{ minWidth: 48 }}
+                  className="flex flex-col justify-center items-center gap-2 min-w-12 h-full cursor-pointer shrink-0"
                   onClick={() => {addSelectedDate(frame); onActiveFrame(() => index);}}
                   onMouseEnter={() => setHoveredBar(frame)}
                   onMouseLeave={() => setHoveredBar(null)}
                 >
-                  {/* Dots on top of the vertical line */}
-                  <div
-                    className="flex justify-center items-end gap-0.75"
-                    style={{ height: 20 }}
-                  >
-                    {pCount > 0 && (
+                  <div className="flex justify-center items-end gap-0.75 shrink-0">
+                    {birdCount > 0 && (
                       <div className="flex flex-col items-center gap-px">
-                        <span className="font-['Cousine:Regular'] text-[#f59e0b] text-[9px] leading-none">
-                          {pCount}
+                        <span className="font-['Cousine:Regular'] text-[#f59e0b] text-[10px] leading-none">
+                          {birdCount}
                         </span>
                         <span className="inline-block bg-[#f59e0b] rounded-full w-1.75 h-1.75" />
                       </div>
                     )}
-                    {dCount > 0 && (
+                    {nestCount > 0 && (
                       <div className="flex flex-col items-center gap-px">
-                        <span className="font-['Cousine:Regular'] text-[#ef4444] text-[9px] leading-none">
-                          {dCount}
+                        <span className="font-['Cousine:Regular'] text-[#ef4444] text-[10px] leading-none">
+                          {nestCount}
                         </span>
                         <span className="inline-block bg-[#ef4444] rounded-full w-1.75 h-1.75" />
                       </div>
@@ -203,13 +198,10 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
                       <span className="inline-block opacity-0 w-px h-2" />
                     )}
                   </div>
-                  {/* Vertical line bar */}
                   <div
-                    className="rounded-full transition-all duration-150"
+                    className="rounded-full w-0.5 h-full transition-all duration-150"
                     style={{
-                      width: 2,
-                      height: 28,
-                      background: isActive ? "#ffffff":
+                      background: isActive ? "#f1f1f4":
                       isSelected
                         ? "#6366f1"
                         : isHovered
@@ -219,25 +211,23 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
                             : "#282830",
                     }}
                   />
-                  {/* Date label */}
                   <p
-                    className="font-['Inter:Regular'] text-[10px] whitespace-nowrap"
+                    className="h-5 font-['Inter:Regular'] text-[12px] text-center whitespace-nowrap shrink-0"
                     style={{ color: isSelected || isActive ? "#f1f1f4" : "#626272" }}
                   >
                     {formatDateShort(frame)}
                   </p>
-                </div>
+                </button>
               )
             })):
             (<div><p>No sequence selected</p></div>) 
           }
-    
           </div>
           <button
             className="flex justify-center items-center bg-[#1c1c22] hover:bg-[#26262e] border border-[#282830] border-solid rounded-md size-7 transition-colors shrink-0"
             onClick={() => {
               const el = document.getElementById("timeline-scroll")
-              if (el) el.scrollLeft += 160
+              if (el) el.scrollLeft += 48
             }}
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
