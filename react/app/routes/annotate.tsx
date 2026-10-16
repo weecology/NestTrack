@@ -18,7 +18,7 @@ export default function Annotate() {
   const [selectedFrames, setSelectedFrames] = useState<Frame[]>([]);
   const [activeFrame, setActiveFrame] = useState(0);
 
-
+  
   useEffect(() => {
     setActiveFrame(0);
     setSelectedFrames([]);

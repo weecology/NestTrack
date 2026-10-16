@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Frame } from "~/types/sequence";
 
 interface TimelineProps {
@@ -10,11 +10,17 @@ interface TimelineProps {
 }
 
 export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, onActiveFrame} : TimelineProps){
-  const [hoveredBar, setHoveredBar] = useState<Frame | null>(null)
+  // UI hovering tracking
+  const [hoveredBar, setHoveredBar] = useState<number | null>(null)
   const [hoveredSelector, setHoveredSelector] = useState(false);
-  const [holdControl, setHoldControl] = useState(false);
 
-  const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  // Keyboard tracking
+  const [holdControl, setHoldControl] = useState(false);
+  const [holdShift, setHoldShift] = useState(false);
+
+
+  // Active shown date tracking
+  const activeRef = useRef<(HTMLButtonElement | null)>(null);
 
   const incrementFrame = (increment: number) => {
     onActiveFrame((i : number) => {
@@ -24,37 +30,41 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
         return i;
       }
 
-      buttonRefs.current[nextIndex]?.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
-        inline: "nearest",
-      });
-
       return nextIndex;
     });
   };
 
+
+  // Selection of dates tracking
+  const [selectedString, setSelectedString] = useState("");
+
+  const selectedFramesSet = useMemo(
+    () => new Set(selectedFrames),
+    [selectedFrames]
+  );
+
   const addSelectedDate = (frame: Frame) => {
-    if (selectedFrames.includes(frame)) onSelectFrames(selectedFrames.filter((f : Frame) => f !== frame));
-    else onSelectFrames([frame, ...selectedFrames]);
+    if (selectedFramesSet.has(frame)) {
+      onSelectFrames(selectedFrames.filter((f : Frame) => f !== frame));
+    }
+    else {
+      const sorted = [frame, ...selectedFrames].sort((a, b) => a.flight_date.getTime() - b.flight_date.getTime());
+      onSelectFrames(sorted);
+    }
   };
 
-  function formatDateShort(frame: Frame) {
-    return frame.flight_date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  }
 
-  
-  function formatDateRange(frames : Frame[]){
-    const sorted = [...frames].sort((a, b) => a.flight_date.getTime() - b.flight_date.getTime());
+  // Selection of dates to string
+  function formatDateRange(){
+    if (selectedFrames.length === 0) return "";
 
     const ranges: string[] = [];
-    let start = sorted[0];
-    let end = sorted[0];
+    let start = selectedFrames[0];
+    let end = selectedFrames[0];
 
-    for (let i = 1; i < sorted.length; i++) {
-      const current = sorted[i];
+    for (let i = 1; i < selectedFrames.length; i++) {
+      const current = selectedFrames[i];
 
-      // Check whether the current date is the next calendar day
       const nextDay = new Date(end.flight_date);
       nextDay.setDate(nextDay.getDate() + 1);
 
@@ -65,11 +75,11 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
       ){
         end = current;
       } 
-      else {
+      else if (start.flight_date_short && end.flight_date_short){
         ranges.push(
           start.flight_date.getTime() === end.flight_date.getTime()
-            ? formatDateShort(start)
-            : `${formatDateShort(start)}-${formatDateShort(end)}`
+            ? start.flight_date_short
+            : `${start.flight_date_short}-${end.flight_date_short}`
         );
 
         start = current;
@@ -78,14 +88,17 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
     }
 
     ranges.push(
-      start.flight_date.getTime() === end.flight_date.getTime() ? formatDateShort(start)
-      : `${formatDateShort(start)}-${formatDateShort(end)}`
+      start.flight_date.getTime() === end.flight_date.getTime() && start.flight_date_short && end.flight_date_short
+        ? start.flight_date_short
+        : `${start.flight_date_short}-${end.flight_date_short}`
     );
 
     return ranges.join(", ");
   }
 
-  // Arrow Key Control
+
+
+  // Keyboard event handlers
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "ArrowLeft") {
@@ -118,6 +131,22 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
 
 
 
+  useEffect(() => {
+    setSelectedString(formatDateRange());
+  }, [selectedFrames]);
+
+
+  useEffect(() => {
+    if (activeRef && activeRef.current) {
+      activeRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+        inline: "nearest",
+      });
+    }
+  }, [activeFrame]);
+
+
   return (
     <div className="w-full h-32 shrink-0">
       <div className="flex flex-col justify-between gap-1 bg-[#141418] p-2.5 border border-[#282830] border-solid rounded-lg min-w-0 h-full">
@@ -148,7 +177,7 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
               onMouseLeave={() => {setHoveredSelector(false);}}
             >
               <p className="font-['Inter:Medium'] font-medium text-[#9e9eaf] text-[11px] whitespace-nowrap">
-                {selectedFrames.length > 0 ? formatDateRange(selectedFrames) : ""}
+                {selectedString}
               </p>
               <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
                 <path
@@ -178,28 +207,31 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
             </svg>
           </button>
           <div 
-            className="flex flex-1 items-center gap-2 w-0 min-w-0 h-full overflow-x-auto scroll-smooth scrollbar-thin"
+            className="flex flex-1 items-center gap-2 w-0 min-w-0 h-full overflow-x-auto scrollbar-thin"
             onWheel={(e) => {
-              e.currentTarget.scrollLeft += e.deltaY;
+               e.currentTarget.scrollTo({
+                left: e.currentTarget.scrollLeft + e.deltaY,
+                behavior: "smooth"
+              });
             }}
           >
             {frames ? 
               (frames.map((frame : Frame, index : number) => {
               const predictionCount = frame.predictions ? frame.predictions.length : 0;
               const annotationCount = frame.annotations ? frame.annotations.length : 0;
-              const total = predictionCount + annotationCount
-              const isSelected = selectedFrames.includes(frame);
+              const total = predictionCount + annotationCount;
+              const isSelected = selectedFramesSet.has(frame);
               const isActive = index === activeFrame;
-              const isHovered = hoveredBar === frame;
+              const isHovered = hoveredBar === index;
               return (
                 <button
                   key={index}
                   className="flex flex-col justify-center items-center gap-2 min-w-12 h-full cursor-pointer shrink-0"
                   onClick={() => {if (holdControl) addSelectedDate(frame); onActiveFrame(() => index);}}
                   onMouseDown={(event) => event.preventDefault()}
-                  onMouseEnter={() => setHoveredBar(frame)}
+                  onMouseEnter={() => setHoveredBar(index)}
                   onMouseLeave={() => setHoveredBar(null)}
-                  ref={(el) => {buttonRefs.current[index] = el;}}
+                  ref={(el) => {if (isActive) {activeRef.current = el;}}}
                 >
                   <div className="flex justify-center items-end gap-0.75 shrink-0">
                     {predictionCount > 0 && (
@@ -235,7 +267,7 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
                     className="h-5 font-['Inter:Regular'] text-[12px] text-center whitespace-nowrap shrink-0"
                     style={{ color: isSelected || isActive ? "#f1f1f4" : "#626272" }}
                   >
-                    {formatDateShort(frame)}
+                    {frame.flight_date_short}
                   </p>
                 </button>
               )
@@ -245,7 +277,7 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
           </div>
           <button
             className="flex justify-center items-center bg-[#1c1c22] hover:bg-[#26262e] border border-[#282830] border-solid rounded-md size-7 transition-colors shrink-0"
-            onClick={() => {incrementFrame(1);}}
+            onClick={() => incrementFrame(1)}
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
               <path

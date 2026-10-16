@@ -50,6 +50,7 @@ export interface Track {
 export interface Frame {
   frame_index: number;
   flight_date: Date;
+  flight_date_short: string | null;
   image: {
     url: string;
     width_px: number;

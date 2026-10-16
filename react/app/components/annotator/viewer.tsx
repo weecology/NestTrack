@@ -13,55 +13,36 @@ interface ViewerProps {
 
 
 export function Viewer({frame, sequenceId, placingAnnotation, onPlaceAnnotation} : ViewerProps) {
-  const [imageState, setImageState] = useState<{
-  url: string | null;
-  status: boolean | null;
-  }>({
-    url: null,
-    status: false,
-  });
+  // Pan and zoom hook
+  const { reset, zoom, bind, bindStyle, canvasStyle } = useCanvas();
+
+
+
+  // Save state for blur and UI when flipping
+  const [imageState, setImageState] = useState<{url: string | null; status: boolean | null;}>({url: null, status: false,});
 
   const lastImageLoaded = useRef(false);
   const currentUrlRef = useRef<string | null>(null);
 
   const imageUrl = frame ? `${API_URL}${frame.image.url}` : null;
-
-  // Track the URL being rendered, so stale events can't update the state.
   currentUrlRef.current = imageUrl;
-
-  // A new URL immediately gets a loading status, without an effect.
-  const imageStatus =
-    imageState.url === imageUrl ? imageState.status : false;
-
-  const showUI =
-    imageStatus === true ||
-    (imageStatus === false && lastImageLoaded.current);
+  const imageStatus = imageState.url === imageUrl ? imageState.status : false;
+  const showUI = imageStatus === true || (imageStatus === false && lastImageLoaded.current);
 
 
+
+  // Scaling for predictions and annotations
   const [imageSize, setImageSize] = useState({width: 0, height: 0});
-
   const [containerSize, setContainerSize] = useState({width: 0, height: 0});
   const containerRef = useRef<HTMLDivElement>(null);
 
-
-  // Pan and Zoom Hook
-  const { reset, zoom, bind, bindStyle, canvasStyle } = useCanvas();
-
-  const scale =
-  imageSize.width > 0 && imageSize.height > 0
-    ? Math.min(
-        containerSize.width / imageSize.width,
-        containerSize.height / imageSize.height
-      )
-    : 0;
+  const scale = imageSize.width > 0 && imageSize.height > 0 ? Math.min(containerSize.width / imageSize.width, containerSize.height / imageSize.height) : 0;
 
   const displayedWidth = imageSize.width * scale;
   const displayedHeight = imageSize.height * scale;
 
   const offsetX = (containerSize.width - displayedWidth) / 2;
   const offsetY = (containerSize.height - displayedHeight) / 2;
-
-
 
   useEffect(() => {
     const container = containerRef.current;

@@ -33,31 +33,33 @@ export function Selector({ onSelectSequence }: SelectorProps) {
 
   // Fetches the selected sequence
   const fetchSequence = async (sequenceId: string) => {
-      try {
-        const response = await fetch(
-          `${API_URL}/api/sequences/${sequenceId}`
-        );
-  
-        if (!response.ok) {
-          throw new Error(`Failed to fetch sequence: ${response.status}`);
-        }
-  
-        const data: Sequence = await response.json();
-  
-        const unsortedFrames = data.frames || [];      
-        const sortedFrames = unsortedFrames.map((frame: any) => ({
-          ...frame,
-          flight_date: new Date(frame.flight_date)
-        }))
-        .sort((a: Frame, b: Frame) => a.flight_date.getTime() - b.flight_date.getTime());
+    try {
+      const response = await fetch(
+        `${API_URL}/api/sequences/${sequenceId}`
+      );
 
-        onSelectSequence({...data, frames: sortedFrames});
-  
-  
-      } catch (error) {
-        console.error("Error loading sequence: " + sequenceId, error);
+      if (!response.ok) {
+        throw new Error(`Failed to fetch sequence: ${response.status}`);
       }
-    };
+
+      const data: Sequence = await response.json();
+
+      const unsortedFrames = data.frames || [];      
+      const sortedFrames = unsortedFrames.map((frame: any) => (
+        {
+        ...frame,
+        flight_date: new Date(frame.flight_date),
+        flight_date_short: new Date(frame.flight_date).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+        }))
+      .sort((a: Frame, b: Frame) => a.flight_date.getTime() - b.flight_date.getTime());
+
+      onSelectSequence({...data, frames: sortedFrames});
+
+
+    } catch (error) {
+      console.error("Error loading sequence: " + sequenceId, error);
+    }
+  };
 
 
 
@@ -69,8 +71,8 @@ export function Selector({ onSelectSequence }: SelectorProps) {
 
 
   return (
-    <div className="flex flex-col items-start gap-x-4 gap-y-2 bg-[#141418] p-4 border-[#282830] border-r border-solid w-50 overflow-y-auto shrink-0 scrollbar-none">
-      <p className="my-2 font-['Inter:Bold'] font-bold text-[#626272] text-[11px] uppercase whitespace-nowrap">
+    <div className="flex flex-col items-start gap-x-4 gap-y-4 bg-[#141418] p-4 border-[#282830] border-r border-solid w-50 overflow-y-auto shrink-0 scrollbar-none">
+      <p className="font-['Inter:Bold'] font-bold text-[#626272] text-[11px] uppercase whitespace-nowrap">
         Sequences/Sites
       </p>
       <div className="flex flex-col items-start gap-1 w-full shrink-0">
