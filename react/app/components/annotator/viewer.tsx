@@ -14,11 +14,10 @@ interface ViewerProps {
 
 export function Viewer({frame, sequenceId, placingAnnotation, onPlaceAnnotation} : ViewerProps) {
   // Pan and zoom hook
-  const { reset, zoom, bind, bindStyle, canvasStyle } = useCanvas();
+  const { scale, reset, zoom, bind, bindStyle, canvasStyle } = useCanvas();
 
 
-
-  // Save state for blur and UI when flipping
+  // Save states for blurring and UI displaying when flipping
   const [imageState, setImageState] = useState<{url: string | null; status: boolean | null;}>({url: null, status: false,});
 
   const lastImageLoaded = useRef(false);
@@ -32,17 +31,20 @@ export function Viewer({frame, sequenceId, placingAnnotation, onPlaceAnnotation}
 
 
   // Scaling for predictions and annotations
+  // to-do: make annotation display independent of canvas scale (make annotations not a child of the canvas)
   const [imageSize, setImageSize] = useState({width: 0, height: 0});
   const [containerSize, setContainerSize] = useState({width: 0, height: 0});
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const scale = imageSize.width > 0 && imageSize.height > 0 ? Math.min(containerSize.width / imageSize.width, containerSize.height / imageSize.height) : 0;
+  const imgScale = imageSize.width > 0 && imageSize.height > 0 ? Math.min(containerSize.width / imageSize.width, containerSize.height / imageSize.height) : 0;
 
-  const displayedWidth = imageSize.width * scale;
-  const displayedHeight = imageSize.height * scale;
+  const displayedWidth = imageSize.width * imgScale;
+  const displayedHeight = imageSize.height * imgScale;
 
   const offsetX = (containerSize.width - displayedWidth) / 2;
   const offsetY = (containerSize.height - displayedHeight) / 2;
+
+  const borderWidth = 3 / scale;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -59,13 +61,34 @@ export function Viewer({frame, sequenceId, placingAnnotation, onPlaceAnnotation}
 
     return () => observer.disconnect();
   }, [sequenceId, frame]);
-  
+
+
+
+  // Keyboard listener for up and down arrow key zooming
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      event.preventDefault();
+      if (event.key === "ArrowUp") {
+        zoom(-1);
+      }
+      if (event.key === "ArrowDown") {
+        zoom(1);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [zoom]);
+
+
 
   return (
-    <div className="flex flex-col flex-1 justify-start gap-1 bg-[#141418] border border-[#282830] border-solid rounded-lg w-full h-full min-h-0">
+    <div className="flex flex-col flex-1 justify-start gap-1 w-full h-full min-h-0 main-window">
       {frame && imageUrl && imageStatus !== null ?
         <div className="relative w-full h-full min-h-0">
-          <div className="flex w-full h-full min-h-0 object-center object-contain overflow-clip touch-none select-none" style={showUI ? bindStyle : {}} {...bind}>
+          <div className="flex w-full h-full min-h-0 object-center object-contain overflow-clip touch-none" style={showUI ? bindStyle : {}} {...bind}>
             <div style={canvasStyle} className="w-full h-full" ref={containerRef}>
               <img
               src={imageUrl}
@@ -103,12 +126,15 @@ export function Viewer({frame, sequenceId, placingAnnotation, onPlaceAnnotation}
                 return (
                   <div
                     key={prediction.prediction_id}
-                    className="absolute border-3 border-red-500"
+                    className="absolute border border-[#ef4444] cursor-pointer"
                     style={{
+                      cursor: "pointer",
+                      borderWidth: borderWidth,
                       left: offsetX + (x / 100) * displayedWidth,
                       top: offsetY + (y / 100) * displayedHeight,
                       width: (width / 100) * displayedWidth,
                       height: (height / 100) * displayedHeight,
+                      opacity: borderWidth < 2.5 ? "0.7" : "1",
                     }}
                     title={`${prediction.label} (${(prediction.score * 100).toFixed(1)}%)`}
                   />
@@ -119,12 +145,14 @@ export function Viewer({frame, sequenceId, placingAnnotation, onPlaceAnnotation}
                 return (
                   <div
                     key={annotation.annotation_id}
-                    className="absolute border-3 border-red-500"
+                    className="absolute border border-[#e014c5] cursor-pointer"
                     style={{
+                      borderWidth: borderWidth,
                       left: offsetX + (x / 100) * displayedWidth,
                       top: offsetY + (y / 100) * displayedHeight,
                       width: (width / 100) * displayedWidth,
                       height: (height / 100) * displayedHeight,
+                      opacity: borderWidth < 2.5 ? "0.5" : "1",
                     }}
                     title={`${annotation.note}`}
                   />

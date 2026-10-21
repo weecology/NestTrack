@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Frame } from "~/types/sequence";
 
 interface TimelineProps {
   frames : Frame[];
-  selectedFrames : Frame[];
+  selectedFrames : number[];
   activeFrame : number;
-  onSelectFrames : (frames : Frame[]) => void;
+  onSelectFrames : (frames : number[]) => void;
   onActiveFrame : (index : (i : number) => number) => void;
 }
 
@@ -15,12 +15,9 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
   const [hoveredSelector, setHoveredSelector] = useState(false);
 
   // Keyboard tracking
-  const [holdControl, setHoldControl] = useState(false);
-  const [holdShift, setHoldShift] = useState(false);
+  const holdControl = useRef(false);
+  const holdShift = useRef(false);
 
-
-  // Active shown date tracking
-  const activeRef = useRef<(HTMLButtonElement | null)>(null);
 
   const incrementFrame = (increment: number) => {
     onActiveFrame((i : number) => {
@@ -38,63 +35,77 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
   // Selection of dates tracking
   const [selectedString, setSelectedString] = useState("");
 
-  const selectedFramesSet = useMemo(
-    () => new Set(selectedFrames),
-    [selectedFrames]
-  );
+  const selectedFramesSet = useMemo(() => new Set(selectedFrames), [selectedFrames]);
 
-  const addSelectedDate = (frame: Frame) => {
-    if (selectedFramesSet.has(frame)) {
-      onSelectFrames(selectedFrames.filter((f : Frame) => f !== frame));
+  const clickFrame = (index : number) => {
+
+    if (holdControl.current){
+      if (holdShift.current){
+        if (!selectedFramesSet.has(index)){
+          const start = index < activeFrame ? index : activeFrame;
+          const length = Math.abs(activeFrame - index) + 1;
+          const filtered = Array.from({ length }, (_, i) => i + start).filter(((i : number) => !selectedFramesSet.has(i)));
+          const sorted = [...filtered, ...selectedFrames].sort((a, b) => frames[a].flight_date.getTime() - frames[b].flight_date.getTime());
+          onSelectFrames(sorted);
+        }
+      }
+      else {
+        if (selectedFramesSet.has(index)) {
+          onSelectFrames(selectedFrames.filter((i : number) => i !== index));
+        }
+        else {
+          const sorted = [index, ...selectedFrames].sort((a, b) => frames[a].flight_date.getTime() - frames[b].flight_date.getTime());
+          onSelectFrames(sorted);
+        }
+      }
     }
-    else {
-      const sorted = [frame, ...selectedFrames].sort((a, b) => a.flight_date.getTime() - b.flight_date.getTime());
-      onSelectFrames(sorted);
+    else if (holdShift.current){
+      if (index === activeFrame) onSelectFrames([activeFrame]);
+      else {
+        const start = index < activeFrame ? index : activeFrame;
+        const length = Math.abs(activeFrame - index) + 1;
+        onSelectFrames(Array.from({ length }, (_, i) => i + start));
+      }
     }
+    
+
+    onActiveFrame(() => index);
   };
+
 
 
   // Selection of dates to string
   function formatDateRange(){
     if (selectedFrames.length === 0) return "";
 
-    const ranges: string[] = [];
-    let start = selectedFrames[0];
-    let end = selectedFrames[0];
+    const dateStrings: string[] = [];
+    for (let i = 0; i < selectedFrames.length; i++){
+      const index = selectedFrames[i];
 
-    for (let i = 1; i < selectedFrames.length; i++) {
-      const current = selectedFrames[i];
-
-      const nextDay = new Date(end.flight_date);
-      nextDay.setDate(nextDay.getDate() + 1);
-
-      if (
-        current.flight_date.getFullYear() === nextDay.getFullYear() &&
-        current.flight_date.getMonth() === nextDay.getMonth() &&
-        current.flight_date.getDate() === nextDay.getDate()
-      ){
-        end = current;
-      } 
-      else if (start.flight_date_short && end.flight_date_short){
-        ranges.push(
-          start.flight_date.getTime() === end.flight_date.getTime()
-            ? start.flight_date_short
-            : `${start.flight_date_short}-${end.flight_date_short}`
-        );
-
-        start = current;
-        end = current;
+      if (frames[index].flight_date_short){
+        dateStrings.push(frames[index].flight_date_short);
       }
     }
 
-    ranges.push(
-      start.flight_date.getTime() === end.flight_date.getTime() && start.flight_date_short && end.flight_date_short
-        ? start.flight_date_short
-        : `${start.flight_date_short}-${end.flight_date_short}`
-    );
-
-    return ranges.join(", ");
+    return dateStrings.join(", ");
   }
+
+  useEffect(() => {setSelectedString(formatDateRange());}, [selectedFrames]);
+
+
+
+  // Active shown date tracking (auto scroll towards active date)
+  const activeButtonRef = useRef<(HTMLButtonElement | null)>(null);
+
+  useEffect(() => {
+    if (activeButtonRef && activeButtonRef.current) {
+      activeButtonRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+        inline: "nearest",
+      });
+    }
+  }, [activeFrame]);
 
 
 
@@ -110,13 +121,21 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
       }
 
       if (event.key === "Control"){
-        setHoldControl(true);
+        holdControl.current = true;
+      }
+
+      if (event.key === "Shift"){
+        holdShift.current = true;
       }
     };
 
     const handleKeyUp = (event : KeyboardEvent) => {
       if (event.key === "Control"){
-        setHoldControl(false);
+        holdControl.current = false;
+      }
+
+      if (event.key === "Shift"){
+        holdShift.current = false;
       }
     };
 
@@ -127,42 +146,25 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
     };
-  }, [frames.length]);
+  }, []);
 
-
-
-  useEffect(() => {
-    setSelectedString(formatDateRange());
-  }, [selectedFrames]);
-
-
-  useEffect(() => {
-    if (activeRef && activeRef.current) {
-      activeRef.current.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
-        inline: "nearest",
-      });
-    }
-  }, [activeFrame]);
 
 
   return (
-    <div className="w-full h-32 shrink-0">
-      <div className="flex flex-col justify-between gap-1 bg-[#141418] p-2.5 border border-[#282830] border-solid rounded-lg min-w-0 h-full">
+      <div className="flex flex-col justify-between gap-1 p-2.5 w-full min-w-0 h-32 shrink-0 main-window">
         <div className="flex justify-between items-center pb-1 min-w-0 h-5 overflow-x-clip">
           <p className="w-0 min-w-0 font-['Inter:Bold'] font-bold text-[#626272] text-[11px] uppercase">
             Timeline
           </p>
           <div className="flex flex-row-reverse items-center gap-3 w-0 shrink-0">
             <div className="flex items-center gap-1 shrink-0">
-              <span className="inline-block bg-[#ef4444] rounded-full w-2 h-2" />
+              <span className="inline-block bg-[#e014c5] rounded-full w-2 h-2" />
               <p className="font-['Inter:Regular'] text-[#9e9eaf] text-[11px]">
                 Annotations
               </p>
             </div>
             <div className="flex items-center gap-1 shrink-0">
-              <span className="inline-block bg-[#f59e0b] rounded-full w-2 h-2" />
+              <span className="inline-block bg-[#ef4444] rounded-full w-2 h-2" />
               <p className="font-['Inter:Regular'] text-[#9e9eaf] text-[11px]">
                 Predictions
               </p>
@@ -220,18 +222,18 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
               const predictionCount = frame.predictions ? frame.predictions.length : 0;
               const annotationCount = frame.annotations ? frame.annotations.length : 0;
               const total = predictionCount + annotationCount;
-              const isSelected = selectedFramesSet.has(frame);
+              const isSelected = selectedFramesSet.has(index);
               const isActive = index === activeFrame;
               const isHovered = hoveredBar === index;
               return (
                 <button
                   key={index}
                   className="flex flex-col justify-center items-center gap-2 min-w-12 h-full cursor-pointer shrink-0"
-                  onClick={() => {if (holdControl) addSelectedDate(frame); onActiveFrame(() => index);}}
+                  onClick={() => {clickFrame(index);}}
                   onMouseDown={(event) => event.preventDefault()}
                   onMouseEnter={() => setHoveredBar(index)}
                   onMouseLeave={() => setHoveredBar(null)}
-                  ref={(el) => {if (isActive) {activeRef.current = el;}}}
+                  ref={(el) => {if (isActive) {activeButtonRef.current = el;}}}
                 >
                   <div className="flex justify-center items-end gap-0.75 shrink-0">
                     {predictionCount > 0 && (
@@ -291,6 +293,5 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
           </button>
         </div>
       </div>
-    </div>
   );
 }

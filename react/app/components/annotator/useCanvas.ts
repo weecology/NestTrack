@@ -14,14 +14,14 @@ export const useCanvas = (options: CanvasOptions = {}) => {
   const [position, setPosition] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState<boolean>(false);
   
-  const containerRef = useRef<HTMLElement | null>(null);
+
   const dragStart = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
 
   // zoom
   const handleWheel = (e: WheelEvent<HTMLElement>) => {
 
-    const container = containerRef.current || e.currentTarget;
+    const container = e.currentTarget;
     if (!container) return;
 
     const containerRect = container.getBoundingClientRect();
@@ -76,10 +76,17 @@ export const useCanvas = (options: CanvasOptions = {}) => {
   const zoom = (direction : number) => {
     const scaleFactor = direction < 0 ? zoomSensitivity : -1 * zoomSensitivity;
     const newScale = Math.max(minScale, Math.min(maxScale, scale + scaleFactor));
+
+    const ratio = newScale / scale;
+    const newX = position.x * ratio;
+    const newY = position.y * ratio;
+
     setScale(newScale);
+    setPosition({ x: newX, y: newY });
   }
 
   return {
+    scale,
     reset,
     zoom,
     bind: {
@@ -93,7 +100,6 @@ export const useCanvas = (options: CanvasOptions = {}) => {
     },
     canvasStyle: {
       transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`,
-      transition: isDragging ? "none" : "transform 0.1s",
     },
   };
 };

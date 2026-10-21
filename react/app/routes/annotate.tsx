@@ -15,7 +15,7 @@ export function meta({}: Route.MetaArgs) {
 
 export default function Annotate() {
   const [selectedSequence, setSelectedSequence] = useState<Sequence | null>(null);
-  const [selectedFrames, setSelectedFrames] = useState<Frame[]>([]);
+  const [selectedFrames, setSelectedFrames] = useState<number[]>([]);
   const [activeFrame, setActiveFrame] = useState(0);
 
   

@@ -71,7 +71,7 @@ export function Selector({ onSelectSequence }: SelectorProps) {
 
 
   return (
-    <div className="flex flex-col items-start gap-x-4 gap-y-4 bg-[#141418] p-4 border-[#282830] border-r border-solid w-50 overflow-y-auto shrink-0 scrollbar-none">
+    <div className="flex flex-col items-start gap-x-4 gap-y-4 bg-[#141418] p-4 border-[#282830] border-r border-solid w-50 overflow-y-auto select-none shrink-0 scrollbar-none">
       <p className="font-['Inter:Bold'] font-bold text-[#626272] text-[11px] uppercase whitespace-nowrap">
         Sequences/Sites
       </p>
