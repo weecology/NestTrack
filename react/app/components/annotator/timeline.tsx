@@ -238,18 +238,18 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
                   <div className="flex justify-center items-end gap-0.75 shrink-0">
                     {predictionCount > 0 && (
                       <div className="flex flex-col justify-center items-center gap-px">
-                        <span className="font-['Cousine:Regular'] text-[#f59e0b] text-[12px] leading-none">
+                        <span className="font-['Cousine:Regular'] text-[#ef4444] text-[12px] leading-none">
                           {predictionCount}
                         </span>
-                        <span className="inline-block bg-[#f59e0b] rounded-full w-1.75 h-1.75" />
+                        <span className="inline-block bg-[#ef4444] rounded-full w-1.75 h-1.75" />
                       </div>
                     )}
                     {annotationCount > 0 && (
                       <div className="flex flex-col justify-center items-center gap-px">
-                        <span className="font-['Cousine:Regular'] text-[#ef4444] text-[12px] leading-none">
+                        <span className="font-['Cousine:Regular'] text-[#e014c5] text-[12px] leading-none">
                           {annotationCount}
                         </span>
-                        <span className="inline-block bg-[#ef4444] rounded-full w-1.75 h-1.75" />
+                        <span className="inline-block bg-[#e014c5] rounded-full w-1.75 h-1.75" />
                       </div>
                     )}
                     {total === 0 && (
