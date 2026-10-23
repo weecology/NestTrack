@@ -1,0 +1,82 @@
+{
+  "schema_version": "0.2.0",
+  "sequence_id": "6thBridge_2023_10",
+  "session": {
+    "annotator": "example",
+    "opened_at": "2026-10-21T19:00:00Z",
+    "submitted_at": "2026-10-21T19:04:30Z",
+    "pre_labels_shown": true
+  },
+  "frames": [
+    {
+      "frame_index": 1,
+      "annotations": [
+        {
+          "annotation_id": "ann-1-0",
+          "track_id": "trk-1",
+          "from_prediction": "pred-1-2",
+          "action": "accepted",
+          "label": "bird",
+          "box_pct": {
+            "x": 91.689,
+            "y": 66.359,
+            "width": 2.902,
+            "height": 2.902
+          },
+          "note": "Model box kept as is. The same track_id on frame 2 says it is the same bird."
+        },
+        {
+          "annotation_id": "ann-1-1",
+          "track_id": null,
+          "from_prediction": "pred-1-0",
+          "action": "rejected",
+          "label": "bird",
+          "box_pct": {
+            "x": 40.501,
+            "y": 39.798,
+            "width": 3.43,
+            "height": 3.43
+          },
+          "note": "Model box the annotator said no to. It stays in the save so the lab can see what the model got wrong."
+        }
+      ]
+    },
+    {
+      "frame_index": 2,
+      "annotations": [
+        {
+          "annotation_id": "ann-2-0",
+          "track_id": "trk-1",
+          "from_prediction": "pred-2-1",
+          "action": "accepted",
+          "label": "bird",
+          "box_pct": {
+            "x": 88.0,
+            "y": 64.5,
+            "width": 4.5,
+            "height": 4.5
+          },
+          "note": "Model box moved and grown a little. box_pct is where the annotator left it, not where the model put it."
+        },
+        {
+          "annotation_id": "ann-2-1",
+          "track_id": "trk-2",
+          "from_prediction": null,
+          "action": "added",
+          "label": "nest",
+          "box_pct": {
+            "x": 50.0,
+            "y": 50.0,
+            "width": 6.0,
+            "height": 6.0
+          },
+          "note": "Drawn by hand. from_prediction is null, which is how a box the model missed is recorded."
+        }
+      ]
+    },
+    {
+      "frame_index": 3,
+      "annotations": []
+    }
+  ]
+}

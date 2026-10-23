@@ -41,6 +41,66 @@ The id has to match `^[A-Za-z0-9]+_\d{4}_\d+$`. The sequence file is `data/<sequ
 
 Each sequence file has a `source` block saying where it came from: the lab's sample row for a real spot, or the crop set and folder for Henry's crops. It leaves out `known_nest` and `num_obs` on purpose. Those say whether the spot is a nest or a control, which is the question we're asking the annotator, and the API sends the whole file to the browser. The answer key goes somewhere the API never serves.
 
+## Saved annotations
+
+What the annotator saves is kept apart from what they start with. `GET /api/sequences/<id>` only ever sends the frames and the model's boxes. The annotator's work goes through two routes:
+
+- `POST /api/sequences/<id>/annotations` takes one save and writes it to `annotations/<id>/<utc timestamp>.json`. Every post makes a new file, so two people doing the same spot never overwrite each other. A save that doesn't fit the shape below gets a 400 with an `error` saying what's wrong.
+- `GET /api/sequences/<id>/annotations` sends back the newest of those files, or a 204 with no body when nobody has saved one yet.
+
+`annotations/` is gitignored, since it's real output, not code. `data/examples/6thBridge_2023_10.annotation.json` is a complete example of a save.
+
+A save looks like this:
+
+```json
+{
+  "schema_version": "0.2.0",
+  "sequence_id": "6thBridge_2023_10",
+  "session": {
+    "annotator": "briar",
+    "opened_at": "2026-10-21T19:00:00Z",
+    "submitted_at": "2026-10-21T19:04:30Z",
+    "pre_labels_shown": true
+  },
+  "frames": [
+    {
+      "frame_index": 1,
+      "annotations": [
+        {
+          "annotation_id": "ann-1-0",
+          "track_id": "trk-1",
+          "from_prediction": "pred-1-2",
+          "action": "accepted",
+          "label": "bird",
+          "box_pct": {"x": 91.689, "y": 66.359, "width": 2.902, "height": 2.902},
+          "note": "Great Egret"
+        }
+      ]
+    }
+  ]
+}
+```
+
+- `sequence_id` has to match the url.
+- `session` says who did it and when. `opened_at` and `submitted_at` are ISO 8601 in UTC, so we can compare against the lab's per-photo times. `pre_labels_shown` is whether the model's boxes were on screen. Blind validation runs with them off. `annotator` is optional, since there are no accounts.
+- `frames` has one entry per flight date the annotator touched, keyed by the sequence file's `frame_index`. Leave a date out if they never looked at it. An empty `annotations` list means they looked and there was nothing to mark.
+- Each box is one annotation:
+  - `label` is `bird` or `nest`. That's all the lab asked for on Sep 25. Species, eggs, and anything else go in `note`.
+  - `action` is `accepted` (a model box they said yes to), `rejected` (a model box they said no to), or `added` (a box they drew). Rejected boxes stay in the save so the lab can see what the model got wrong.
+  - `from_prediction` is the `prediction_id` of the model box it came from, and has to exist on that frame. It's `null` when the action is `added`.
+  - `box_pct` is where the box ended up, in percents of the image like everywhere else. For an accepted box that may differ from the model's, if the annotator moved it.
+  - `track_id` ties the same bird or nest together across dates. Boxes with the same `track_id` are the same thing. `null` means not linked.
+  - `note` is free text and can be empty.
+
+Check it, from the repo root with the API running:
+
+```
+curl -i -X POST -H "Content-Type: application/json" --data @data/examples/6thBridge_2023_10.annotation.json http://127.0.0.1:5000/api/sequences/6thBridge_2023_10/annotations
+curl -i http://127.0.0.1:5000/api/sequences/6thBridge_2023_10/annotations
+```
+
+The first gives a 201 and the name of the new file. The second gives that file back. Open `6thBridge_2023_10` in the app and the saved boxes show up on Feb 22 and Mar 1.
+
 ## Lab data
 
 The real images come from Henry's Dropbox folder `Nest_track_CIS4301`, one folder per site. Each site folder has `birds10/geotiffs/` and `birds30/geotiffs/` with one GeoTIFF per flight date, and next to each a `birds10_predicts/` or `birds30_predicts/` folder with one CSV of the model's boxes per date plus a `summary.csv`. Students can't get UF Dropbox, so there's a copy on Jolina's UF OneDrive, and the link is in the team Discord.
