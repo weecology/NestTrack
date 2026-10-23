@@ -83,9 +83,10 @@ export interface Prediction {
 
 export interface Annotation {
   annotation_id: string;
-  track_id: string;
+  track_id: string | null;
   from_prediction: string | null;
   action: string;
+  label: "bird" | "nest";
   box_pct: {
     x: number;
     y: number;

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Frame, Sequence } from "~/types/sequence";
+import { loadAnnotations, withSavedAnnotations } from "~/services/annotations";
 
 import { API_URL } from "~/config/api";
 
@@ -49,11 +50,20 @@ export function Selector({ onSelectSequence }: SelectorProps) {
         {
         ...frame,
         flight_date: new Date(frame.flight_date),
-        flight_date_short: new Date(frame.flight_date).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+        // flight_date is a plain date like 2023-02-17, which JS reads as midnight
+        // UTC. Formatting it in UTC too keeps it from showing as the day before.
+        flight_date_short: new Date(frame.flight_date).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
         }))
       .sort((a: Frame, b: Frame) => a.flight_date.getTime() - b.flight_date.getTime());
 
-      onSelectSequence({...data, frames: sortedFrames});
+      // The newest save goes onto the frames. If that fetch fails the
+      // sequence still opens, just without the saved boxes.
+      const saved = await loadAnnotations(sequenceId).catch((error) => {
+        console.error("Error loading saved annotations: " + sequenceId, error);
+        return null;
+      });
+
+      onSelectSequence(withSavedAnnotations({...data, frames: sortedFrames}, saved));
 
 
     } catch (error) {
