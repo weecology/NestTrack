@@ -109,17 +109,11 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
 
 
 
-  // Keyboard event handlers
+  // Keyboard event handlers. Stepping through dates with the arrow keys is
+  // handled by the page (routes/annotate.tsx), so it keeps working when the
+  // timeline is hidden. This only tracks the modifier keys for selection.
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "ArrowLeft") {
-        incrementFrame(-1);
-      }
-
-      if (event.key === "ArrowRight") {
-        incrementFrame(1);
-      }
-
       if (event.key === "Control"){
         holdControl.current = true;
       }
