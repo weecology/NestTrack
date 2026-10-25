@@ -12,7 +12,6 @@ Run from the repo root:
 import csv
 import datetime
 import io
-import json
 import math
 import re
 import sys
@@ -24,7 +23,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 
 sys.path.insert(0, str(ROOT / "api"))
-from app import CROP_FILE, SEQUENCE_ID  # noqa: E402
+from naming import CROP_FILE, SEQUENCE_ID  # noqa: E402
 from dropbox_client import upload_file, write_json, create_folder  # noqa: E402
 
 CROP_NAME = re.compile(r"([A-Za-z0-9]+)_([0-9]{2})_([0-9]{2})_([0-9]{4})_.*")
@@ -82,7 +81,6 @@ def main(site_dir, crop_set):
     season = int(first_date[:4])
     sequence_id = f"{site}_{season}_{crop_set.removeprefix('birds')}"
 
-    create_folder(f"{sequence_id}")
     create_folder(f"{sequence_id}/crops")
     create_folder(f"{sequence_id}/annotations")
 
@@ -98,9 +96,8 @@ def main(site_dir, crop_set):
 
         buf = io.BytesIO()
         Image.fromarray(pixels.transpose(1, 2, 0)).save(buf, format="JPEG", quality=92)
-        jpg_bytes = buf.getvalue()
         jpg_name = f"{tif.stem}.jpg"
-        upload_file(f"{sequence_id}/crops/{jpg_name}", jpg_bytes, overwrite=True)
+        upload_file(f"{sequence_id}/crops/{jpg_name}", buf.getvalue())
 
         predictions = []
         csv_path = site_dir / f"{crop_set}_predicts" / f"{tif.stem}.csv"
