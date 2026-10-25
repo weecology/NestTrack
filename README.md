@@ -101,6 +101,22 @@ curl -i http://127.0.0.1:5000/api/sequences/6thBridge_2023_10/annotations
 
 The first gives a 201 and the name of the new file. The second gives that file back. Open `6thBridge_2023_10` in the app and the saved boxes show up on Feb 22 and Mar 1.
 
+## Scoring the model
+
+`scripts/score.py` grades the model's boxes against what a person saved. From the repo root:
+
+```
+python scripts/score.py 6thBridge_2023_10
+```
+
+It takes the newest save in `annotations/6thBridge_2023_10/` and, for each date the person looked at, pairs the boxes they kept with the model's boxes one to one, best overlap first. Enough overlap (IoU over 0.4, the same cutoff DeepForest's own grader uses) is a hit. A kept box with no partner is a miss. A model box with no partner is a false alarm. Rejected boxes aren't truth, so the model box under one counts as a false alarm. A date the person looked at and left empty counts every model box there as a false alarm.
+
+You get a table per date and totals: precision (hits out of all model boxes), recall (hits out of all real birds), F1, then the same two averaged per date the way DeepForest does it (which only looks at dates with real birds), AP (area under the precision-recall curve, the number papers report) at 0.4 and 0.5, and the model's average confidence on hits vs. false alarms. There's no accuracy and no true negatives because a box model has no countable "correctly didn't box this tree."
+
+Options: `--iou 0.5` to change the cutoff, `--save <file>` to grade a specific save, `--csv scores.csv` to write the per-date table, and `--against <other save>` to compare two people's saves of the same spot instead of the model (reports where they agree, and whether matched boxes got the same bird/nest label).
+
+Plain Python with nothing to install. It runs in well under a second. `python -m unittest scripts/test_score.py` checks the math against answers worked by hand.
+
 ## Lab data
 
 The real images come from Henry's Dropbox folder `Nest_track_CIS4301`, one folder per site. Each site folder has `birds10/geotiffs/` and `birds30/geotiffs/` with one GeoTIFF per flight date, and next to each a `birds10_predicts/` or `birds30_predicts/` folder with one CSV of the model's boxes per date plus a `summary.csv`. Students can't get UF Dropbox, so there's a copy on Jolina's UF OneDrive, and the link is in the team Discord.
