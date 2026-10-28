@@ -3,6 +3,8 @@ import type { Frame, Sequence } from "~/types/sequence";
 import { loadAnnotations, withSavedAnnotations } from "~/services/annotations";
 
 import { API_URL } from "~/config/api";
+import { useDropboxStatus } from "~/hooks/useDropboxStatus";
+import { DropboxConnect } from "./dropbox-connect";
 
 interface SelectorProps {
   onSelectSequence: (sequence: Sequence) => void;
@@ -10,6 +12,7 @@ interface SelectorProps {
 
 export function Selector({ onSelectSequence }: SelectorProps) {
   const [sequenceList, setSequenceList] = useState<string[]>([]);
+  const dropbox = useDropboxStatus();
 
 
   // Fetches the list of sequences
@@ -17,6 +20,12 @@ export function Selector({ onSelectSequence }: SelectorProps) {
   const fetchSequenceList = async () => {
     try {
       const response = await fetch(`${API_URL}/api/sequences`);
+
+      // The token can be revoked after the status check; let the hook re-check.
+      if (response.status === 401) {
+        dropbox.refresh();
+        return;
+      }
 
       if (!response.ok) {
         throw new Error(`Failed to fetch sequences: ${response.status}`);
@@ -75,16 +84,22 @@ export function Selector({ onSelectSequence }: SelectorProps) {
 
   // Fetches the sequence list on each refresh
   useEffect(() => {
-    fetchSequenceList();
-  }, []);
-
-
+    if (dropbox.connected) {
+      fetchSequenceList();
+    } else {
+      setSequenceList([]);
+    }
+  }, [dropbox.connected]);
 
   return (
-    <div className="flex flex-col items-start gap-x-4 gap-y-4 bg-[#141418] p-4 border-[#282830] border-r border-solid w-50 overflow-y-auto select-none shrink-0 scrollbar-none">
-      <p className="font-['Inter:Bold'] font-bold text-[#626272] text-[11px] uppercase whitespace-nowrap">
-        Sequences/Sites
+    <div className="flex flex-col items-start gap-x-4 gap-y-2 bg-[#141418] p-4 border-[#282830] border-r border-solid w-50 h-full overflow-y-auto shrink-0">
+      <DropboxConnect {...dropbox} />
+      <p className="my-2 font-['Inter:Bold'] font-bold text-[#626272] text-[11px] uppercase whitespace-nowrap">
+        Sequences/sites
       </p>
+      {!dropbox.loading && !dropbox.connected && (
+        <p className="text-[#626272] text-[12px]">Connect Dropbox to load sequences.</p>
+      )}
       <div className="flex flex-col items-start gap-1 w-full shrink-0">
         {sequenceList.map((seq) => (
           <button

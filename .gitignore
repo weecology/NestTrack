@@ -150,6 +150,7 @@ activemq-data/
 # Environments
 .env
 .envrc
+.dropbox_token
 .venv
 .conda
 env/
