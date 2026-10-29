@@ -67,11 +67,14 @@ export function Viewer({frame, sequenceId, placingAnnotation, onPlaceAnnotation}
   // Keyboard listener for up and down arrow key zooming
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      event.preventDefault();
+      // Only these two keys, so the page doesn't scroll. Every other key
+      // (Tab, F5, Ctrl+F) keeps doing what the browser normally does.
       if (event.key === "ArrowUp") {
+        event.preventDefault();
         zoom(-1);
       }
       if (event.key === "ArrowDown") {
+        event.preventDefault();
         zoom(1);
       }
     };
@@ -140,7 +143,8 @@ export function Viewer({frame, sequenceId, placingAnnotation, onPlaceAnnotation}
                   />
                 );
               })}
-              {imageStatus && frame.annotations && frame.annotations.map((annotation : Annotation) => {
+              {/* Rejected boxes stay in the save but aren't drawn, since the annotator said no to them. */}
+              {imageStatus && frame.annotations && frame.annotations.filter((annotation : Annotation) => annotation.action !== "rejected").map((annotation : Annotation) => {
                 const { x, y, width, height } = annotation.box_pct;
                 return (
                   <div

@@ -1,6 +1,7 @@
 import json
 import os
 from datetime import datetime, timezone
+from pathlib import Path
 
 import dropbox
 from dropbox import oauth
@@ -25,6 +26,10 @@ from dropbox_client import (
 from naming import CROP_FILE, SEQUENCE_ID
 
 FRONTEND_ORIGIN = os.environ.get("FRONTEND_ORIGIN", "http://localhost:5173")
+
+# Saves go in annotations/ at the repo root, one level up from this file, so
+# the app finds it from any working directory.
+ANNOTATIONS_DIR = Path(__file__).resolve().parent.parent / "annotations"
 
 app = Flask(__name__)
 # Signs the session cookie that carries the OAuth CSRF token between /auth/dropbox and the callback.
@@ -219,8 +224,9 @@ def save_annotations(sequence_id):
         abort(404)
     sequence = load_sequence(sequence_id)
     annotation = request.get_json(silent=True)
-    if not isinstance(annotation, dict):
-        abort(400)
+    error = annotation_error(annotation, sequence)
+    if error:
+        return jsonify({"error": error}), 400
 
     sequence_dir = ANNOTATIONS_DIR / sequence_id
     sequence_dir.mkdir(parents=True, exist_ok=True)

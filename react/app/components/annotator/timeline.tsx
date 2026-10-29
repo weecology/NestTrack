@@ -214,7 +214,8 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
             {frames ? 
               (frames.map((frame : Frame, index : number) => {
               const predictionCount = frame.predictions ? frame.predictions.length : 0;
-              const annotationCount = frame.annotations ? frame.annotations.length : 0;
+              // Rejected boxes aren't drawn, so they don't count either.
+              const annotationCount = frame.annotations ? frame.annotations.filter((a) => a.action !== "rejected").length : 0;
               const total = predictionCount + annotationCount;
               const isSelected = selectedFramesSet.has(index);
               const isActive = index === activeFrame;
