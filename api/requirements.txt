@@ -5,6 +5,7 @@
 flask>=3.0
 dropbox>=12.0
 python-dotenv>=1.0
+pytest>=8.0
 
 # Lab data import (scripts/import_crops.py)
 rasterio>=1.3
