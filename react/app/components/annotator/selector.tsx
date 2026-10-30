@@ -5,12 +5,12 @@ import { loadAnnotations, withSavedAnnotations } from "~/services/annotations";
 import { API_URL } from "~/config/api";
 import { useDropboxStatus } from "~/hooks/useDropboxStatus";
 import { DropboxConnect } from "./dropbox-connect";
+import { useSelectSequence } from "./annotate-contexts";
 
-interface SelectorProps {
-  onSelectSequence: (sequence: Sequence) => void;
-}
+export function Selector() {
+  const onSelectSequence = useSelectSequence();
 
-export function Selector({ onSelectSequence }: SelectorProps) {
+
   const [sequenceList, setSequenceList] = useState<string[]>([]);
   const dropbox = useDropboxStatus();
 
@@ -105,7 +105,7 @@ export function Selector({ onSelectSequence }: SelectorProps) {
           <button
             key={String(seq)}
             onClick={() => fetchSequence(String(seq))}
-            className="flex justify-between items-center bg-[#1c1c22] hover:bg-[#26262e] px-3 py-2 border border-[#282830] border-solid rounded-md w-full transition-colors shrink-0"
+            className="flex justify-between items-center px-3 py-2 w-full transition-colors large-select-button shrink-0"
           >
             <p className="font-['Inter:Medium'] font-medium text-[#f1f1f4] text-[13px] whitespace-nowrap">
               {String(seq)}

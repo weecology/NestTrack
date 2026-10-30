@@ -1,4 +1,4 @@
-import { useState, useRef, type WheelEvent, type PointerEvent } from "react";
+import { useState, useRef, type WheelEvent, type PointerEvent, useCallback } from "react";
 
 interface CanvasOptions {
   minScale?: number;
@@ -18,7 +18,7 @@ export const useCanvas = (options: CanvasOptions = {}) => {
   const dragStart = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
 
-  // zoom
+  // scroll wheel zoom
   const handleWheel = (e: WheelEvent<HTMLElement>) => {
 
     const container = e.currentTarget;
@@ -68,12 +68,14 @@ export const useCanvas = (options: CanvasOptions = {}) => {
     (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
   };
 
+  // reset to center
   const reset = () => {
     setScale(1);
     setPosition({ x: 0, y: 0 });
   };
 
-  const zoom = (direction : number) => {
+  // zoom towards container center (for keyboard and button zoom)
+  const zoom = useCallback((direction : number) => {
     const scaleFactor = direction < 0 ? zoomSensitivity : -1 * zoomSensitivity;
     const newScale = Math.max(minScale, Math.min(maxScale, scale + scaleFactor));
 
@@ -83,12 +85,18 @@ export const useCanvas = (options: CanvasOptions = {}) => {
 
     setScale(newScale);
     setPosition({ x: newX, y: newY });
-  }
+  }, [scale]);
+  
+  // sets position for focusing on a single annotation
+  const focus = useCallback((x: number, y: number) => {
+    setPosition({ x, y });
+  }, []);
 
   return {
     scale,
     reset,
     zoom,
+    focus,
     bind: {
       onWheel: handleWheel,
       onPointerDown: handlePointerDown,
@@ -99,7 +107,8 @@ export const useCanvas = (options: CanvasOptions = {}) => {
       cursor: isDragging ? "grabbing" : "grab"
     },
     canvasStyle: {
-      transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`,
+      transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`
+      
     },
   };
 };

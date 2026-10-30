@@ -2,9 +2,10 @@ import type { Route } from "./+types/home";
 import { Viewer } from "../components/annotator/viewer";
 import { Selector } from "../components/annotator/selector";
 import { Timeline } from "~/components/annotator/timeline";
+import { AnnotationViewer } from "~/components/annotator/annotation-viewer";
 import { useEffect, useState } from "react";
-import type { Frame, Sequence } from "~/types/sequence";
-import { API_URL } from "~/config/api";
+import type { Frame, Sequence, Annotation, Prediction, focusCoords } from "~/types/sequence";
+import { AnnotatorProvider, useSequence, useTimeline } from "~/components/annotator/annotate-contexts";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -13,8 +14,7 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
-// A small button that shows or hides one of the side panels, the way Label
-// Studio's panels collapse. Lit up while the panel is showing.
+// A small button that shows or hides one of the side panels, lit up while the panel is showing.
 function PanelToggle({ label, shown, onClick }: { label: string; shown: boolean; onClick: () => void }) {
   return (
     <button
@@ -30,20 +30,15 @@ function PanelToggle({ label, shown, onClick }: { label: string; shown: boolean;
   );
 }
 
-export default function Annotate() {
-  const [selectedSequence, setSelectedSequence] = useState<Sequence | null>(null);
-  const [selectedFrames, setSelectedFrames] = useState<number[]>([]);
-  const [activeFrame, setActiveFrame] = useState(0);
+// Main annotator structure
+function Annotator() {
+  const { selectedSequence } = useSequence();
+  const { setActiveFrame } = useTimeline();
+
 
   // Either panel can be tucked away to give the image more room.
   const [showSequences, setShowSequences] = useState(true);
   const [showTimeline, setShowTimeline] = useState(true);
-
-
-  useEffect(() => {
-    setActiveFrame(0);
-    setSelectedFrames([]);
-  }, [selectedSequence?.sequence_id]);
 
 
   // Stepping through dates lives here rather than in the timeline, so the
@@ -75,36 +70,43 @@ export default function Annotate() {
   }, [frameCount]);
 
 
+
   return (
-    <div className="flex flex-row w-screen h-screen overflow-clip">
-      {showSequences &&
-      <Selector
-        onSelectSequence={setSelectedSequence}
-      />}
-      <div className="flex flex-col gap-4 p-4 w-full h-screen min-w-0">
-        <div className="flex flex-row justify-between items-center gap-4">
-          <p className="font-['Inter:Medium'] font-medium text-[#f1f1f4] text-[16px] whitespace-nowrap">
-            {selectedSequence ? `Sequence: ${selectedSequence.sequence_id}` : "No sequence selected"}
-          </p>
-          <div className="flex flex-row gap-1.5">
-            <PanelToggle label="Sequences" shown={showSequences} onClick={() => setShowSequences((shown) => !shown)} />
-            <PanelToggle label="Timeline" shown={showTimeline} onClick={() => setShowTimeline((shown) => !shown)} />
+      <div className="flex flex-row w-screen h-screen overflow-clip">
+        {showSequences && <Selector/>}
+        <div className="flex flex-col gap-4 p-4 w-full min-w-0 h-screen">
+          <div className="flex flex-row justify-between items-center gap-4">
+            <p className="font-['Inter:Medium'] font-medium text-[#f1f1f4] text-[16px] whitespace-nowrap">
+              {selectedSequence ? `Sequence: ${selectedSequence.sequence_id}` : "No sequence selected"}
+            </p>
+            <div className="flex flex-row gap-1.5">
+              <PanelToggle label="Sequences" shown={showSequences} onClick={() => setShowSequences((shown) => !shown)} />
+              <PanelToggle label="Timeline" shown={showTimeline} onClick={() => setShowTimeline((shown) => !shown)} />
+            </div>
           </div>
+          {selectedSequence ?
+          <>
+            <Viewer/>
+            {showTimeline && <Timeline/>}
+          </>
+          :
+          <div className="flex justify-center items-center w-full h-full main-window">
+            <p className="text-[#626272] text-[16px]">
+              No sequence selected
+            </p>
+          </div>
+          }
         </div>
-        {selectedSequence ?
-        <>
-          <Viewer frame={selectedSequence?.frames[activeFrame]} sequenceId={selectedSequence.sequence_id} placingAnnotation={false} onPlaceAnnotation={(x: number, y: number) => {}}/>
-          {showTimeline &&
-          <Timeline frames={selectedSequence?.frames} selectedFrames={selectedFrames} activeFrame={activeFrame} onSelectFrames={setSelectedFrames} onActiveFrame={setActiveFrame}/>}
-        </>
-        :
-        <div className="flex justify-center items-center w-full h-full main-window">
-          <p className="text-[#626272] text-[16px]">
-            No sequence selected
-          </p>
-        </div>
-        }
+        {selectedSequence && <AnnotationViewer/>}
       </div>
-    </div>
+  );
+}
+
+
+export default function Annotate(){
+  return (
+    <AnnotatorProvider>
+      <Annotator/>
+    </AnnotatorProvider>
   );
 }

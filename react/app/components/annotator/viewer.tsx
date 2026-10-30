@@ -1,20 +1,23 @@
 import { useEffect, useRef, useState } from "react";
-import type { Annotation, Frame, Prediction, Sequence } from "~/types/sequence";
-import { useCanvas } from "./useCanvas";
+import type { Annotation, Prediction } from "~/types/sequence";
+import { useCanvas } from "../../hooks/useCanvas";
 
 import { API_URL } from "~/config/api";
-
-interface ViewerProps {
-  frame: Frame | null;
-  sequenceId : string;
-  placingAnnotation: boolean;
-  onPlaceAnnotation: (placeX: number, placeY: number) => void;
-}
+import { useAnnotations, useSequence, useTimeline, useViewer } from "./annotate-contexts";
 
 
-export function Viewer({frame, sequenceId, placingAnnotation, onPlaceAnnotation} : ViewerProps) {
+export function Viewer() {
+  // Context hooks
+  const { selectedSequence } = useSequence();
+  const { activeFrame } = useTimeline();
+  const { focusLocation : focus } = useViewer();
+  const { activeAnnotations, activePredictions } = useAnnotations();
+
+  const frame = selectedSequence?.frames ? selectedSequence.frames[activeFrame] : null;
+
+
   // Pan and zoom hook
-  const { scale, reset, zoom, bind, bindStyle, canvasStyle } = useCanvas();
+  const { scale: canvasScale, reset, zoom, focus: focusCanvas, bind, bindStyle, canvasStyle } = useCanvas();
 
 
   // Save states for blurring and UI displaying when flipping
@@ -44,7 +47,7 @@ export function Viewer({frame, sequenceId, placingAnnotation, onPlaceAnnotation}
   const offsetX = (containerSize.width - displayedWidth) / 2;
   const offsetY = (containerSize.height - displayedHeight) / 2;
 
-  const borderWidth = 3 / scale;
+  const borderWidth = 3 / canvasScale;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -60,15 +63,14 @@ export function Viewer({frame, sequenceId, placingAnnotation, onPlaceAnnotation}
     observer.observe(container);
 
     return () => observer.disconnect();
-  }, [sequenceId, frame]);
+  }, [selectedSequence]);
 
 
 
   // Keyboard listener for up and down arrow key zooming
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      // Only these two keys, so the page doesn't scroll. Every other key
-      // (Tab, F5, Ctrl+F) keeps doing what the browser normally does.
+
       if (event.key === "ArrowUp") {
         event.preventDefault();
         zoom(-1);
@@ -84,6 +86,23 @@ export function Viewer({frame, sequenceId, placingAnnotation, onPlaceAnnotation}
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [zoom]);
+
+
+
+  // Focuses the canvas to the center based on percentage image coordinates
+  useEffect(() => {
+    if (!focus) return;
+
+    const canvasX = offsetX + (focus.x / 100) * displayedWidth;
+    const canvasY = offsetY + (focus.y / 100) * displayedHeight;
+
+    const focusX = (containerSize.width / 2 - canvasX) * canvasScale;
+    const focusY = (containerSize.height / 2 - canvasY) * canvasScale;
+
+    focusCanvas(focusX, focusY);
+
+  }, [focus, focusCanvas]);
+
 
 
 
@@ -124,7 +143,7 @@ export function Viewer({frame, sequenceId, placingAnnotation, onPlaceAnnotation}
                 });
               }}
               />
-              {imageStatus && frame.predictions && frame.predictions.map((prediction : Prediction) => {
+              {imageStatus && activePredictions.map((prediction : Prediction) => {
                 const { x, y, width, height } = prediction.box_pct;
                 return (
                   <div
@@ -137,14 +156,14 @@ export function Viewer({frame, sequenceId, placingAnnotation, onPlaceAnnotation}
                       top: offsetY + (y / 100) * displayedHeight,
                       width: (width / 100) * displayedWidth,
                       height: (height / 100) * displayedHeight,
-                      opacity: borderWidth < 2.5 ? "0.7" : "1",
+                      opacity: borderWidth < 2.5 ? "0.8" : "1",
                     }}
-                    title={`${prediction.label} (${(prediction.score * 100).toFixed(1)}%)`}
+                    title={`${prediction.prediction_id} ${prediction.label} (${(prediction.score * 100).toFixed(1)}%)`}
                   />
                 );
               })}
               {/* Rejected boxes stay in the save but aren't drawn, since the annotator said no to them. */}
-              {imageStatus && frame.annotations && frame.annotations.filter((annotation : Annotation) => annotation.action !== "rejected").map((annotation : Annotation) => {
+              {imageStatus && activeAnnotations.filter((annotation : Annotation) => annotation.action !== "rejected").map((annotation : Annotation) => {
                 const { x, y, width, height } = annotation.box_pct;
                 return (
                   <div
@@ -156,9 +175,9 @@ export function Viewer({frame, sequenceId, placingAnnotation, onPlaceAnnotation}
                       top: offsetY + (y / 100) * displayedHeight,
                       width: (width / 100) * displayedWidth,
                       height: (height / 100) * displayedHeight,
-                      opacity: borderWidth < 2.5 ? "0.5" : "1",
+                      opacity: borderWidth < 2.5 ? "0.8" : "1",
                     }}
-                    title={`${annotation.note}`}
+                    title={`${annotation.annotation_id} ${annotation.note}`}
                   />
                 );
               })}

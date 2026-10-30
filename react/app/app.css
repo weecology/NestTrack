@@ -18,6 +18,10 @@ body {
   @apply bg-[#141418] border border-[#282830] border-solid rounded-lg select-none;
 }
 
+.large-select-button {
+  @apply bg-[#1c1c22] hover:bg-[#26262e] border-[#282830] border border-solid rounded-md cursor-pointer
+}
+
 @font-face {
   font-family: 'Cousine:Regular';
   font-style: normal;

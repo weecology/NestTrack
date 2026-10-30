@@ -95,3 +95,8 @@ export interface Annotation {
   };
   note: string;
 }
+
+export interface focusCoords {
+  x: number;
+  y: number;
+}
