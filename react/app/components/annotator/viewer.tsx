@@ -1,133 +1,217 @@
-import { useEffect, useState, type CSSProperties } from "react";
-import type { Frame, Sequence } from "~/types/sequence";
+import { useEffect, useRef, useState } from "react";
+import type { Annotation, Frame, Prediction, Sequence } from "~/types/sequence";
 import { useCanvas } from "./useCanvas";
 
 import { API_URL } from "~/config/api";
 
 interface ViewerProps {
-  sequence: Sequence;
+  frame: Frame | null;
+  sequenceId : string;
+  placingAnnotation: boolean;
+  onPlaceAnnotation: (placeX: number, placeY: number) => void;
 }
 
-// interface ViewerProps {
-//   src: string;
-//   placingAnnotation: false;
-//   onPlaceAnnotation: (placeX: number, placeY: number) => void;
-// }
-// use this once Timeline is implemented
 
-export function Viewer({sequence} : ViewerProps) {
-  const [isLoaded, setLoaded] = useState<Boolean | null>(false);
-  // Pan and Zoom Hook
-  const { reset, bind, bindStyle, transformStyle } = useCanvas();
+export function Viewer({frame, sequenceId, placingAnnotation, onPlaceAnnotation} : ViewerProps) {
+  // Pan and zoom hook
+  const { scale, reset, zoom, bind, bindStyle, canvasStyle } = useCanvas();
 
 
-  /////// Move some to Timeline component when implementing it vvv
-  // (these are frame select controls)
-  const [frameIndex, setFrameIndex] = useState(0);
-  const [frame, setFrame] = useState<Frame | null>(null);
+  // Save states for blurring and UI displaying when flipping
+  const [imageState, setImageState] = useState<{url: string | null; status: boolean | null;}>({url: null, status: false,});
 
-  const incrementFrame = (increment: number) => {
-    setFrameIndex((i) => {
-      const nextIndex = i + increment;
+  const lastImageLoaded = useRef(false);
+  const currentUrlRef = useRef<string | null>(null);
 
-      if (nextIndex < 0 || nextIndex >= sequence.frames.length) {
-        return i;
-      }
+  const imageUrl = frame ? `${API_URL}${frame.image.url}` : null;
+  currentUrlRef.current = imageUrl;
+  const imageStatus = imageState.url === imageUrl ? imageState.status : false;
+  const showUI = imageStatus === true || (imageStatus === false && lastImageLoaded.current);
 
-      return nextIndex;
+
+
+  // Scaling for predictions and annotations
+  // to-do: make annotation display independent of canvas scale (make annotations not a child of the canvas)
+  const [imageSize, setImageSize] = useState({width: 0, height: 0});
+  const [containerSize, setContainerSize] = useState({width: 0, height: 0});
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const imgScale = imageSize.width > 0 && imageSize.height > 0 ? Math.min(containerSize.width / imageSize.width, containerSize.height / imageSize.height) : 0;
+
+  const displayedWidth = imageSize.width * imgScale;
+  const displayedHeight = imageSize.height * imgScale;
+
+  const offsetX = (containerSize.width - displayedWidth) / 2;
+  const offsetY = (containerSize.height - displayedHeight) / 2;
+
+  const borderWidth = 3 / scale;
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const observer = new ResizeObserver(([entry]) => {
+      setContainerSize({
+        width: entry.contentRect.width,
+        height: entry.contentRect.height,
+      });
     });
-  };
 
-  
-  // Arrow Key Control
+    observer.observe(container);
+
+    return () => observer.disconnect();
+  }, [sequenceId, frame]);
+
+
+
+  // Keyboard listener for up and down arrow key zooming
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "ArrowLeft") {
-        incrementFrame(-1);
+      // Only these two keys, so the page doesn't scroll. Every other key
+      // (Tab, F5, Ctrl+F) keeps doing what the browser normally does.
+      if (event.key === "ArrowUp") {
+        event.preventDefault();
+        zoom(-1);
       }
-
-      if (event.key === "ArrowRight") {
-        incrementFrame(1);
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        zoom(1);
       }
     };
-
     window.addEventListener("keydown", handleKeyDown);
 
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [sequence.frames.length]);
+  }, [zoom]);
 
 
-  // Resets frame index when sequence changes, based on its sequence_id
-  useEffect(() => {
-    setFrameIndex(0);
-    setFrame(sequence.frames[frameIndex]);
-    setLoaded(false);
-  }, [sequence?.sequence_id]);
 
-  useEffect(() => {
-    setFrame(sequence.frames[frameIndex]);
-    setLoaded(false);
-  }, [frameIndex]);
-
-  ////// Move some to Timeline component when implementing it ^^^
-
-  // To do: add a loading indicator when image is not loaded
   return (
-    <div className="flex h-full flex-col justify-start p-4">
-      <p className="shrink-0 text-white font-medium">
-        Sequence: {sequence.sequence_id}
-      </p>
-      <div className="flex-1 items-start justify-start overflow-hidden py-4">
-        {frame && isLoaded !== null ? 
-        <div className="bg-[#141418] border-[#282830] border border-solid rounded-md h-full w-full flex object-contain object-center overflow-hidden select-none touch-none" style={bindStyle}
-        {...bind}
-        >
-          <div style={transformStyle} className="h-full w-full">
-            <img
-            src={`${API_URL}${frame.image.url}`}
-            alt={String(frame.flight_date)}
-            draggable={false}
-            className="h-full w-full object-contain object-center"
-            style={{filter: isLoaded ? "blur(0px)" : "blur(10px)"}}
-            onLoad={() => setLoaded(true)}
-            onError={(e) => {setLoaded(null); e.currentTarget.style.display = 'none';}}
-            />
+    <div className="flex flex-col flex-1 justify-start gap-1 w-full h-full min-h-0 main-window">
+      {frame && imageUrl && imageStatus !== null ?
+        <div className="relative w-full h-full min-h-0">
+          <div className="flex w-full h-full min-h-0 object-center object-contain overflow-clip touch-none" style={showUI ? bindStyle : {}} {...bind}>
+            <div style={canvasStyle} className="w-full h-full" ref={containerRef}>
+              <img
+              src={imageUrl}
+              draggable={false}
+              className="w-full h-full object-center object-contain"
+              style={{filter: imageStatus ? "none" : "blur(10px)", display: showUI ? "" : "none"}}
+              onLoad={(event) => {
+                if (currentUrlRef.current !== imageUrl) return;
+
+                lastImageLoaded.current = true;
+
+                setImageState({
+                  url: imageUrl,
+                  status: true,
+                });
+
+                setImageSize({
+                  width: event.currentTarget.naturalWidth,
+                  height: event.currentTarget.naturalHeight,
+                });
+              }}
+              onError={() => {
+                if (currentUrlRef.current !== imageUrl) return;
+
+                lastImageLoaded.current = false;
+
+                setImageState({
+                  url: imageUrl,
+                  status: null,
+                });
+              }}
+              />
+              {imageStatus && frame.predictions && frame.predictions.map((prediction : Prediction) => {
+                const { x, y, width, height } = prediction.box_pct;
+                return (
+                  <div
+                    key={prediction.prediction_id}
+                    className="absolute border border-[#ef4444] cursor-pointer"
+                    style={{
+                      cursor: "pointer",
+                      borderWidth: borderWidth,
+                      left: offsetX + (x / 100) * displayedWidth,
+                      top: offsetY + (y / 100) * displayedHeight,
+                      width: (width / 100) * displayedWidth,
+                      height: (height / 100) * displayedHeight,
+                      opacity: borderWidth < 2.5 ? "0.7" : "1",
+                    }}
+                    title={`${prediction.label} (${(prediction.score * 100).toFixed(1)}%)`}
+                  />
+                );
+              })}
+              {/* Rejected boxes stay in the save but aren't drawn, since the annotator said no to them. */}
+              {imageStatus && frame.annotations && frame.annotations.filter((annotation : Annotation) => annotation.action !== "rejected").map((annotation : Annotation) => {
+                const { x, y, width, height } = annotation.box_pct;
+                return (
+                  <div
+                    key={annotation.annotation_id}
+                    className="absolute border border-[#e014c5] cursor-pointer"
+                    style={{
+                      borderWidth: borderWidth,
+                      left: offsetX + (x / 100) * displayedWidth,
+                      top: offsetY + (y / 100) * displayedHeight,
+                      width: (width / 100) * displayedWidth,
+                      height: (height / 100) * displayedHeight,
+                      opacity: borderWidth < 2.5 ? "0.5" : "1",
+                    }}
+                    title={`${annotation.note}`}
+                  />
+                );
+              })}
+            </div>
           </div>
-        </div> :
-        <div className="flex h-full items-center justify-center">
-          <p className="text-[#626272] text-[16px]">
-            {isLoaded === null && frame !== null ? "Error loading image from: " + frame.image.url  : "No sequence selected"}
-          </p>
+          {showUI &&
+          <div className="right-3 bottom-3 absolute flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1.5 bg-[#141418] p-1 border border-[#282830] border-solid rounded-lg">
+              <button
+                className="flex flex-col justify-center items-center bg-[#1c1c22] hover:bg-[#26262e] border border-[#282830] border-solid rounded-md size-8 transition-colors shrink-0"
+                onClick={() => zoom(-1)}
+              >
+                <p className="font-['Inter:Bold'] font-bold text-[#f1f1f4] text-[20px]">+</p>
+              </button>
+              <button
+                className="flex flex-col justify-center items-center bg-[#1c1c22] hover:bg-[#26262e] border border-[#282830] border-solid rounded-md size-8 transition-colors shrink-0"
+                onClick={() => zoom(1)}
+              >
+                <p className="font-['Inter:Bold'] font-bold text-[#f1f1f4] text-[20px]">-</p>
+              </button>
+            </div>
+            <div className="flex flex-col gap-1.5 bg-[#141418] p-1 border border-[#282830] border-solid rounded-lg">
+              <button
+                className="flex flex-col justify-center items-center bg-[#1c1c22] hover:bg-[#26262e] border border-[#282830] border-solid rounded-md size-8 transition-colors shrink-0"
+                onClick={reset}
+              >
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <path
+                    d="M10 4.5
+                    A5.5 5.5 0 1 1 10 15.5
+                    A5.5 5.5 0 1 1 10 4.5
+                    M10 1.5V7
+                    M10 13V18.5
+                    M1.5 10H7
+                    M13 10H18.5"
+                    stroke="#f1f1f4"
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>}
         </div>
+      :
+      <div className="flex justify-center items-center h-full">
+        <p className="p-4 text-[#626272] text-[16px]">
+          {imageUrl
+            ? `Error loading image from: ${frame?.image.url}`
+            : "No sequence selected"}
+        </p>
+      </div>
       }
-      </div>
-      <div className="flex shrink-0 items-center gap-4">
-        <button
-          disabled={frameIndex === 0}
-          onClick={() => incrementFrame(-1)}
-        >
-          Previous
-        </button>
-
-        <span className="text-white">
-          {frame ? String(frame.flight_date) : "N/A"} ({frameIndex + 1}/{sequence.frames.length})
-        </span>
-
-        <button
-          //disabled={frameIndex === sequence.frames.length - 1}
-          onClick={() => incrementFrame(1)}
-        >
-          Next
-        </button>
-        <button
-          onClick={reset}
-          className="ml-auto"
-        >
-          Reset View
-        </button>
-      </div>
     </div>
   );
 }
