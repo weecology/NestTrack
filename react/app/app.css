@@ -22,6 +22,10 @@ body {
   @apply bg-[#1c1c22] hover:bg-[#26262e] border-[#282830] border border-solid rounded-md cursor-pointer
 }
 
+.edit-handle {
+  @apply absolute z-10 flex items-center justify-center w-4 h-4 bg-[#727272] border-2 border-white
+}
+
 @font-face {
   font-family: 'Cousine:Regular';
   font-style: normal;

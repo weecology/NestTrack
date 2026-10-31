@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAnnotations, useSequence, useTimeline, useViewer } from "./annotate-contexts";
+import type { Annotation, Prediction } from "~/types/sequence";
 
 
 type ViewFilter = "current" | "selected"
@@ -8,9 +9,13 @@ type SourceFilter = "all" | "annotation" | "prediction"
 
 export function AnnotationViewer(){
   // Context hooks
-  const { selectedSequence } = useSequence();
+  const { selectedSequence, holdControl } = useSequence();
   const { activeFrame, selectedFrames } = useTimeline();
-  const { activeAnnotations, setActiveAnnotations, activePredictions, setActivePredictions} = useAnnotations();
+  const { 
+    activeAnnotations, setActiveAnnotations, selectedAnnotations, selectedAnnotationSet, clickAnnotation,
+    activePredictions, setActivePredictions, selectedPredictions, selectedPredictionSet, clickPrediction,
+    clickLatest
+  } = useAnnotations();
   const { setFocusLocation } = useViewer();
 
   
@@ -54,7 +59,20 @@ export function AnnotationViewer(){
   useEffect(() => {
     setViewFilter("current");
     setSourceFilter("all");
-  }, [selectedSequence]);
+  }, [selectedSequence?.sequence_id]);
+
+
+  // Scrolls to chosen button on annotation list
+  const activeButtonRef = useRef<(HTMLDivElement | null)>(null);
+  useEffect(() => {
+    if (activeButtonRef && activeButtonRef.current) {
+      activeButtonRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+        inline: "nearest",
+      });
+    }
+  }, [selectedPredictions.at(-1), selectedAnnotations.at(-1)]);
 
 
 
@@ -124,11 +142,18 @@ export function AnnotationViewer(){
               No annotations.
             </p>
           )}
-          {activeAnnotations.map((ann) => (
+          {activeAnnotations.map((ann) => {
+            const latest = ann === clickLatest.current;
+            return (
             <div
               key={ann.annotation_id}
               className="flex flex-col gap-1.5 p-2.5  w-full shrink-0 large-select-button"
-              onClick={() => setFocusLocation({x: ann.box_pct.x + ann.box_pct.width/2, y: ann.box_pct.y - ann.box_pct.height/2})}
+              onClick={() => {
+                setFocusLocation({x: ann.box_pct.x + ann.box_pct.width/2, y: ann.box_pct.y - ann.box_pct.height/2});
+                if (holdControl.current) clickAnnotation(ann);
+                else clickAnnotation(ann, true);
+              }}
+              ref={(el) => {if (latest) {activeButtonRef.current = el;}}}
             >
               <div className="flex justify-between items-center w-full">
                 <div className="flex items-center gap-2 shrink-0">
@@ -154,10 +179,11 @@ export function AnnotationViewer(){
                 </div>
               </div>
             </div>
-          ))}
+          )})
+        }
         </div>
       </div>
-      }
+    }
 
 
       {sourceFilter === "all" && <div className="bg-[#282830] w-full h-px shrink-0" />}
@@ -174,11 +200,20 @@ export function AnnotationViewer(){
               No predictions.
             </p>
           )}
-          {activePredictions.map((pred) => (
+          {activePredictions.map((pred) => {
+            const selected = selectedPredictionSet.has(pred);
+            const latest = pred === clickLatest.current;
+            return (
             <div
               key={pred.prediction_id}
               className="flex flex-col gap-1.5 p-2.5 w-full shrink-0 large-select-button"
-              onClick={() => setFocusLocation({x: pred.box_pct.x + pred.box_pct.width/2, y: pred.box_pct.y + pred.box_pct.height/2})}
+              onClick={() => {
+                setFocusLocation({x: pred.box_pct.x + pred.box_pct.width/2, y: pred.box_pct.y + pred.box_pct.height/2});
+                if (holdControl.current) clickPrediction(pred);
+                else clickPrediction(pred, true);
+              }}
+              style={{borderWidth: selected ? 2 : 1, borderColor: selected ? "#6366f1" : "#282830"}}
+              ref={(el) => {if (latest) {activeButtonRef.current = el;}}}
             >
               <div className="flex justify-between items-center w-full">
                 <div className="flex items-center gap-2 shrink-0">
@@ -212,7 +247,7 @@ export function AnnotationViewer(){
                   </div>
               </div>
             </div>
-          ))}
+          )})}
         </div>
       </div>
       }

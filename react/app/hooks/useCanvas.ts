@@ -1,26 +1,53 @@
 import { useState, useRef, type WheelEvent, type PointerEvent, useCallback } from "react";
+import { useAnnotations } from "~/components/annotator/annotate-contexts";
+import { CANVAS_ZOOM } from "~/config/canvas";
+import type { Annotation, Prediction } from "~/types/sequence";
 
-interface CanvasOptions {
-  minScale?: number;
-  maxScale?: number;
-  zoomSensitivity?: number;
+interface CanvasProps {
+  canvasScale : number;
+  setCanvasScale : React.Dispatch<React.SetStateAction<number>>;
+
+  canvasPosition : { x: number; y: number };
+  setCanvasPosition : React.Dispatch<React.SetStateAction<{ x: number; y: number }>>;
+
+  boxCallbacks?: React.RefObject<Map<string, () => void>>;
+  setShouldAnimate: React.Dispatch<React.SetStateAction<boolean>>;
+  setMoveTransform: React.Dispatch<React.SetStateAction<{ x: number, y: number } | null>>
+  setResizeTransform: React.Dispatch<React.SetStateAction<{ x: number, y: number } | null>>
+  applyTransform: (box : Prediction | Annotation) => {x: number; y: number; width: number; height: number;}
 }
 
-export const useCanvas = (options: CanvasOptions = {}) => {
-  // considering using a config settings.ts file for accessibility
-  const { minScale = 0.1, maxScale = 6, zoomSensitivity = 0.1 } = options;
+export const useCanvas = (canvasProps: CanvasProps) => {
 
-  const [scale, setScale] = useState<number>(1);
-  const [position, setPosition] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const { selectedAnnotations, selectedPredictions } = useAnnotations();
+
+  const { minScale, maxScale, zoomSensitivity } = CANVAS_ZOOM;
+
+  const { 
+    canvasScale, setCanvasScale, 
+    canvasPosition, setCanvasPosition,
+
+    boxCallbacks, 
+
+    setShouldAnimate, 
+
+    setMoveTransform, setResizeTransform, 
+    applyTransform, 
+  } = canvasProps;
+
+
   const [isDragging, setIsDragging] = useState<boolean>(false);
+  const [isMoving, setIsMoving] = useState<boolean>(false);
+  const [isResizing, setIsResizing] = useState<boolean>(false);
   
 
   const dragStart = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const editStart = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
 
   // scroll wheel zoom
   const handleWheel = (e: WheelEvent<HTMLElement>) => {
-
+    setShouldAnimate(false);
     const container = e.currentTarget;
     if (!container) return;
 
@@ -28,72 +55,119 @@ export const useCanvas = (options: CanvasOptions = {}) => {
     
 
     const scaleFactor = e.deltaY < 0 ? zoomSensitivity : -1 * zoomSensitivity;
-    const newScale = Math.max(minScale, Math.min(maxScale, scale + scaleFactor));
+    const newScale = Math.max(minScale, Math.min(maxScale, canvasScale + scaleFactor));
 
     const containerCenterX = containerRect.width / 2;
     const containerCenterY = containerRect.height / 2;
     const mouseXFromCenter = e.clientX - containerRect.left - containerCenterX;
     const mouseYFromCenter = e.clientY - containerRect.top - containerCenterY;
 
-    // zoom toward pointer math, relative to a centered transform origin
-    const ratio = newScale / scale;
-    const newX = mouseXFromCenter - (mouseXFromCenter - position.x) * ratio;
-    const newY = mouseYFromCenter - (mouseYFromCenter - position.y) * ratio;
+    const ratio = newScale / canvasScale;
+    const newX = mouseXFromCenter - (mouseXFromCenter - canvasPosition.x) * ratio;
+    const newY = mouseYFromCenter - (mouseYFromCenter - canvasPosition.y) * ratio;
 
-    setScale(newScale);
-    setPosition({ x: newX, y: newY });
+    setCanvasScale(newScale);
+    setCanvasPosition({ x: newX, y: newY });
   };
+
 
   // start pointer capture
   const handlePointerDown = (e: PointerEvent<HTMLElement>) => {
-    
-    setIsDragging(true);
-    dragStart.current = { x: e.clientX - position.x, y: e.clientY - position.y };
+    setShouldAnimate(false);
+
+    const target = document.elementFromPoint(e.clientX, e.clientY);
+
+    if (target?.closest(".resize")) setIsResizing(true);
+    else if (target?.closest(".move")) setIsMoving(true);
+    else setIsDragging(true);
+
+
+    dragStart.current = { x: e.clientX - canvasPosition.x, y: e.clientY - canvasPosition.y };
+    editStart.current = { x: e.clientX, y: e.clientY };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
 
+
   // capturing pointer
   const handlePointerMove = (e: PointerEvent<HTMLElement>) => {
-    if (!isDragging) return;
+    if (!isDragging && !isMoving && !isResizing) return;
+
     
-    const newX = e.clientX - dragStart.current.x;
-    const newY = e.clientY - dragStart.current.y;
-    
-    setPosition({ x: newX, y: newY });
+    if (isDragging){
+      const newX = e.clientX - dragStart.current.x;
+      const newY = e.clientY - dragStart.current.y;
+      setCanvasPosition({ x: newX, y: newY });
+      return;
+    }
+
+    const newX = e.clientX - editStart.current.x;
+    const newY = e.clientY - editStart.current.y;
+    if (isMoving) setMoveTransform({ x: newX, y: newY });
+    else if (isResizing) setResizeTransform({ x: newX, y: newY });
   };
+
 
   // release pointer capture
   const handlePointerUp = (e: PointerEvent<HTMLElement>) => {
+    if (!isDragging && !isMoving && !isResizing) return;
+
+    if (isMoving || isResizing){
+      for (const pred of selectedPredictions){
+        pred.box_pct = applyTransform(pred);
+      }
+      for (const ann of selectedAnnotations){
+        ann.box_pct = applyTransform(ann);
+      }
+      setMoveTransform(null);
+      setResizeTransform(null);
+    }
+
+    if (!isMoving && !isResizing){
+      const target = document.elementFromPoint(e.clientX, e.clientY);
+      const box = target?.closest("[data-box-id]");
+      const boxId = (box as HTMLElement | null)?.dataset.boxId;
+
+      if (boxId && boxCallbacks) {
+        boxCallbacks.current.get(boxId)?.();
+      }
+    }
+
     setIsDragging(false);
-    (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
+    setIsMoving(false);
+    setIsResizing(false);
+
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
   };
+
 
   // reset to center
   const reset = () => {
-    setScale(1);
-    setPosition({ x: 0, y: 0 });
+    setShouldAnimate(true);
+    setCanvasScale(1);
+    setCanvasPosition({ x: 0, y: 0 });
   };
 
   // zoom towards container center (for keyboard and button zoom)
-  const zoom = useCallback((direction : number) => {
+  const zoom = (direction : number) => {
     const scaleFactor = direction < 0 ? zoomSensitivity : -1 * zoomSensitivity;
-    const newScale = Math.max(minScale, Math.min(maxScale, scale + scaleFactor));
+    const newScale = Math.max(minScale, Math.min(maxScale, canvasScale + scaleFactor));
 
-    const ratio = newScale / scale;
-    const newX = position.x * ratio;
-    const newY = position.y * ratio;
+    const ratio = newScale / canvasScale;
+    const newX = canvasPosition.x * ratio;
+    const newY = canvasPosition.y * ratio;
 
-    setScale(newScale);
-    setPosition({ x: newX, y: newY });
-  }, [scale]);
+    setCanvasScale(newScale);
+    setCanvasPosition({ x: newX, y: newY });
+  }
   
   // sets position for focusing on a single annotation
   const focus = useCallback((x: number, y: number) => {
-    setPosition({ x, y });
+    setCanvasPosition({ x, y });
   }, []);
 
   return {
-    scale,
     reset,
     zoom,
     focus,
@@ -107,8 +181,7 @@ export const useCanvas = (options: CanvasOptions = {}) => {
       cursor: isDragging ? "grabbing" : "grab"
     },
     canvasStyle: {
-      transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`
-      
+      transform: `translate(${canvasPosition.x}px, ${canvasPosition.y}px) scale(${canvasScale})`,
     },
   };
 };

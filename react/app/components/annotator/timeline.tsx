@@ -12,17 +12,13 @@ interface TimelineProps {
 
 export function Timeline(){
   // Context hooks
-  const { selectedSequence } = useSequence();
+  const { selectedSequence, holdControl, holdShift } = useSequence();
   const { activeFrame, setActiveFrame, selectedFrames, setSelectedFrames} = useTimeline();
   const frames = selectedSequence?.frames ? selectedSequence.frames : [];
 
 
   // UI hovering tracking
   const [hoveredBar, setHoveredBar] = useState<number | null>(null)
-
-  // Keyboard tracking
-  const holdControl = useRef(false);
-  const holdShift = useRef(false);
 
   // Switches between consecutive frames
   const incrementFrame = (increment: number) => {
@@ -82,7 +78,6 @@ export function Timeline(){
 
   // Selection of dates to string
   const [selectedString, setSelectedString] = useState("");
-  
   function formatDateRange(){
     if (selectedFrames.length === 0) return "";
 
@@ -104,7 +99,6 @@ export function Timeline(){
 
   // Active shown date tracking (auto scroll towards active date)
   const activeButtonRef = useRef<(HTMLButtonElement | null)>(null);
-
   useEffect(() => {
     if (activeButtonRef && activeButtonRef.current) {
       activeButtonRef.current.scrollIntoView({
@@ -117,43 +111,8 @@ export function Timeline(){
 
 
 
-  // Keyboard event handlers. Stepping through dates with the arrow keys is
-  // handled by the page (routes/annotate.tsx), so it keeps working when the
-  // timeline is hidden. This only tracks the modifier keys for selection.
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Control"){
-        holdControl.current = true;
-      }
-
-      if (event.key === "Shift"){
-        holdShift.current = true;
-      }
-    };
-
-    const handleKeyUp = (event : KeyboardEvent) => {
-      if (event.key === "Control"){
-        holdControl.current = false;
-      }
-
-      if (event.key === "Shift"){
-        holdShift.current = false;
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("keyup", handleKeyUp)
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("keyup", handleKeyUp);
-    };
-  }, []);
-
-
-
   return (
-      <div className="flex flex-col justify-between gap-1 p-2.5 w-full min-w-0 h-32 shrink-0 main-window">
+      <div className="flex flex-col justify-between gap-1 p-2.5 w-full min-w-0 h-32 shrink-0 main-window" onClick={() => {if (setSelectedFrames.length > 0) setSelectedFrames([]);}}>
         <div className="flex justify-between items-center pb-1 min-w-0 h-5 overflow-x-clip">
           <p className="w-0 min-w-0 font-['Inter:Bold'] font-bold text-[#626272] text-[11px] uppercase">
             Timeline
@@ -230,7 +189,7 @@ export function Timeline(){
                 <button
                   key={index}
                   className="flex flex-col justify-center items-center gap-2 min-w-12 h-full cursor-pointer shrink-0"
-                  onClick={() => {clickFrame(index);}}
+                  onClick={(e) => {e.stopPropagation(); clickFrame(index);}}
                   onMouseDown={(event) => event.preventDefault()}
                   onMouseEnter={() => setHoveredBar(index)}
                   onMouseLeave={() => setHoveredBar(null)}

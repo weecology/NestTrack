@@ -72,7 +72,7 @@ function Annotator() {
 
 
   return (
-      <div className="flex flex-row w-screen h-screen overflow-clip">
+      <div className="flex flex-row w-screen h-screen overflow-clip select-none">
         {showSequences && <Selector/>}
         <div className="flex flex-col gap-4 p-4 w-full min-w-0 h-screen">
           <div className="flex flex-row justify-between items-center gap-4">

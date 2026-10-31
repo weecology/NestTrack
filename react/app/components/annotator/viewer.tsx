@@ -1,23 +1,49 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Annotation, Prediction } from "~/types/sequence";
 import { useCanvas } from "../../hooks/useCanvas";
 
 import { API_URL } from "~/config/api";
 import { useAnnotations, useSequence, useTimeline, useViewer } from "./annotate-contexts";
+import { useBox } from "~/hooks/useBox";
+import { CANVAS_EDIT_THRESHOLD } from "~/config/canvas";
 
 
 export function Viewer() {
   // Context hooks
-  const { selectedSequence } = useSequence();
+  const { selectedSequence, holdControl } = useSequence();
   const { activeFrame } = useTimeline();
-  const { focusLocation : focus } = useViewer();
-  const { activeAnnotations, activePredictions } = useAnnotations();
+  const { viewerMode, focusLocation } = useViewer();
+  const { 
+    activeAnnotations, selectedAnnotationSet, clickAnnotation,
+    activePredictions, selectedPredictionSet, clickPrediction,
+    clickLatest
+  } = useAnnotations();
+
 
   const frame = selectedSequence?.frames ? selectedSequence.frames[activeFrame] : null;
 
 
-  // Pan and zoom hook
-  const { scale: canvasScale, reset, zoom, focus: focusCanvas, bind, bindStyle, canvasStyle } = useCanvas();
+
+  const [canvasScale, setCanvasScale] = useState<number>(1);
+  const [canvasPosition, setCanvasPosition] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+
+  const [shouldAnimate, setShouldAnimate] = useState(false);
+  const borderWidth = Math.min(Math.max(5 / canvasScale, 3), 5);
+
+  const [moveTransform, setMoveTransform] = useState<{ x: number; y: number } | null>(null);
+  const [resizeTransform, setResizeTransform] = useState<{ x: number; y: number } | null>(null);
+
+  
+
+
+  const { center, translateBox, setImageSize, setContainerSize, containerRef, applyTransform } = useBox({canvasScale, canvasPosition, moveTransform, resizeTransform});
+  const boxCallbacks = useRef(new Map<string, () => void>());
+
+  const { 
+    reset, zoom, focus: focusCanvas, 
+    bind: drag, bindStyle: dragStyle, 
+    canvasStyle
+  } = useCanvas({canvasScale, setCanvasScale, canvasPosition, setCanvasPosition, setShouldAnimate, boxCallbacks, setMoveTransform, setResizeTransform, applyTransform });
 
 
   // Save states for blurring and UI displaying when flipping
@@ -31,23 +57,6 @@ export function Viewer() {
   const imageStatus = imageState.url === imageUrl ? imageState.status : false;
   const showUI = imageStatus === true || (imageStatus === false && lastImageLoaded.current);
 
-
-
-  // Scaling for predictions and annotations
-  // to-do: make annotation display independent of canvas scale (make annotations not a child of the canvas)
-  const [imageSize, setImageSize] = useState({width: 0, height: 0});
-  const [containerSize, setContainerSize] = useState({width: 0, height: 0});
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  const imgScale = imageSize.width > 0 && imageSize.height > 0 ? Math.min(containerSize.width / imageSize.width, containerSize.height / imageSize.height) : 0;
-
-  const displayedWidth = imageSize.width * imgScale;
-  const displayedHeight = imageSize.height * imgScale;
-
-  const offsetX = (containerSize.width - displayedWidth) / 2;
-  const offsetY = (containerSize.height - displayedHeight) / 2;
-
-  const borderWidth = 3 / canvasScale;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -63,19 +72,19 @@ export function Viewer() {
     observer.observe(container);
 
     return () => observer.disconnect();
-  }, [selectedSequence]);
-
-
+  }, [selectedSequence?.sequence_id]);
 
   // Keyboard listener for up and down arrow key zooming
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
 
       if (event.key === "ArrowUp") {
+        setShouldAnimate(true);
         event.preventDefault();
         zoom(-1);
       }
       if (event.key === "ArrowDown") {
+        setShouldAnimate(true);
         event.preventDefault();
         zoom(1);
       }
@@ -91,98 +100,143 @@ export function Viewer() {
 
   // Focuses the canvas to the center based on percentage image coordinates
   useEffect(() => {
-    if (!focus) return;
+    if (!focusLocation) return;
 
-    const canvasX = offsetX + (focus.x / 100) * displayedWidth;
-    const canvasY = offsetY + (focus.y / 100) * displayedHeight;
+    const coords = center(focusLocation);
 
-    const focusX = (containerSize.width / 2 - canvasX) * canvasScale;
-    const focusY = (containerSize.height / 2 - canvasY) * canvasScale;
+    focusCanvas(coords.focusX, coords.focusY);
+    setShouldAnimate(true);
 
-    focusCanvas(focusX, focusY);
-
-  }, [focus, focusCanvas]);
-
+  }, [focusLocation, focusCanvas]);
 
 
 
   return (
     <div className="flex flex-col flex-1 justify-start gap-1 w-full h-full min-h-0 main-window">
       {frame && imageUrl && imageStatus !== null ?
-        <div className="relative w-full h-full min-h-0">
-          <div className="flex w-full h-full min-h-0 object-center object-contain overflow-clip touch-none" style={showUI ? bindStyle : {}} {...bind}>
-            <div style={canvasStyle} className="w-full h-full" ref={containerRef}>
+        <div className="relative w-full h-full min-h-0 overflow-clip">
+          <div className="flex w-full h-full min-h-0 object-center object-contain overflow-clip"
+            style={showUI && viewerMode === "edit" ? dragStyle : {}} 
+            {...(viewerMode === "edit" ? drag : {})}
+          >
+            <div 
+              className="w-full h-full"
+              style={{transition: shouldAnimate ? "transform 0.2s ease-out" : "none", ...canvasStyle}} 
+              ref={containerRef} 
+              onTransitionEnd={() => setShouldAnimate(false)}>
               <img
-              src={imageUrl}
-              draggable={false}
-              className="w-full h-full object-center object-contain"
-              style={{filter: imageStatus ? "none" : "blur(10px)", display: showUI ? "" : "none"}}
-              onLoad={(event) => {
-                if (currentUrlRef.current !== imageUrl) return;
+                src={imageUrl}
+                draggable={false}
+                className="w-full h-full object-center object-contain"
+                style={{filter: imageStatus ? "none" : "blur(10px)", display: showUI ? "" : "none"}}
+                onLoad={(event) => {
+                  if (currentUrlRef.current !== imageUrl) return;
 
-                lastImageLoaded.current = true;
+                  lastImageLoaded.current = true;
 
-                setImageState({
-                  url: imageUrl,
-                  status: true,
-                });
+                  setImageState({
+                    url: imageUrl,
+                    status: true,
+                  });
 
-                setImageSize({
-                  width: event.currentTarget.naturalWidth,
-                  height: event.currentTarget.naturalHeight,
-                });
-              }}
-              onError={() => {
-                if (currentUrlRef.current !== imageUrl) return;
+                  setImageSize({
+                    width: event.currentTarget.naturalWidth,
+                    height: event.currentTarget.naturalHeight,
+                  });
+                }}
+                onError={() => {
+                  if (currentUrlRef.current !== imageUrl) return;
 
-                lastImageLoaded.current = false;
+                  lastImageLoaded.current = false;
 
-                setImageState({
-                  url: imageUrl,
-                  status: null,
-                });
-              }}
+                  setImageState({
+                    url: imageUrl,
+                    status: null,
+                  });
+                }}
               />
-              {imageStatus && activePredictions.map((prediction : Prediction) => {
-                const { x, y, width, height } = prediction.box_pct;
-                return (
-                  <div
-                    key={prediction.prediction_id}
-                    className="absolute border border-[#ef4444] cursor-pointer"
-                    style={{
-                      cursor: "pointer",
-                      borderWidth: borderWidth,
-                      left: offsetX + (x / 100) * displayedWidth,
-                      top: offsetY + (y / 100) * displayedHeight,
-                      width: (width / 100) * displayedWidth,
-                      height: (height / 100) * displayedHeight,
-                      opacity: borderWidth < 2.5 ? "0.8" : "1",
-                    }}
-                    title={`${prediction.prediction_id} ${prediction.label} (${(prediction.score * 100).toFixed(1)}%)`}
-                  />
-                );
-              })}
-              {/* Rejected boxes stay in the save but aren't drawn, since the annotator said no to them. */}
-              {imageStatus && activeAnnotations.filter((annotation : Annotation) => annotation.action !== "rejected").map((annotation : Annotation) => {
-                const { x, y, width, height } = annotation.box_pct;
-                return (
-                  <div
-                    key={annotation.annotation_id}
-                    className="absolute border border-[#e014c5] cursor-pointer"
-                    style={{
-                      borderWidth: borderWidth,
-                      left: offsetX + (x / 100) * displayedWidth,
-                      top: offsetY + (y / 100) * displayedHeight,
-                      width: (width / 100) * displayedWidth,
-                      height: (height / 100) * displayedHeight,
-                      opacity: borderWidth < 2.5 ? "0.8" : "1",
-                    }}
-                    title={`${annotation.annotation_id} ${annotation.note}`}
-                  />
-                );
-              })}
             </div>
+
+
+            {imageStatus && activePredictions.map((prediction: Prediction) => {
+              const { x, y, width, height } = prediction.box_pct;
+              const selected = selectedPredictionSet.has(prediction);
+
+              return (
+                <div
+                  key={prediction.prediction_id}
+                  data-box-id={prediction.prediction_id}
+                  className="absolute cursor-pointer"
+                  style={{
+                    ...translateBox(x, y, width, height, selected),
+                    transition: shouldAnimate ? "0.2s ease-out" : "none",
+                    borderWidth: borderWidth,
+                    borderColor: selected ? (borderWidth < 4 ? "rgba(99, 102, 241, 0.8)" : "#6366f1") : (borderWidth < 4 ? "rgba(239, 68, 68, 0.8)" : "#ef4444"),
+                  }}
+                  title={`${prediction.prediction_id} ${prediction.label} (${(prediction.score * 100).toFixed(1)}%)`}
+                  ref={(el) => {
+                    if (el) {
+                      boxCallbacks.current.set(prediction.prediction_id, () => {
+                        if (holdControl.current) clickPrediction(prediction);
+                        else clickPrediction(prediction, true);
+                        clickLatest.current = prediction;
+                      });
+                    } 
+                    else boxCallbacks.current.delete(prediction.prediction_id);
+                  }}
+                >
+                  {selected && canvasScale > CANVAS_EDIT_THRESHOLD && 
+                  <div className="move edit-handle rounded-full cursor-move -top-2 -left-2"/>
+                  }
+                  {selected && canvasScale > CANVAS_EDIT_THRESHOLD && selectedAnnotationSet.size + selectedPredictionSet.size === 1 && 
+                  <div className="resize edit-handle cursor-nwse-resize -bottom-2 -right-2"/>
+                  } 
+                </div>
+              );
+            })}
+
+
+            {imageStatus && activeAnnotations.filter((annotation : Annotation) => annotation.action !== "rejected").map((annotation : Annotation) => {
+                const { x, y, width, height } = annotation.box_pct;
+                const selected = selectedAnnotationSet.has(annotation);
+
+                return (
+                  <div
+                  key={annotation.annotation_id}
+                  data-box-id={annotation.annotation_id}
+                  className="absolute cursor-pointer"
+                  style={{
+                    ...translateBox(x, y, width, height, selected),
+                    transition: shouldAnimate ? "0.2s ease-out" : "none",
+                    borderWidth: borderWidth,
+                    borderColor: selected ? (borderWidth < 4 ? "rgba(99, 102, 241, 0.8)" : "#6366f1") : (borderWidth < 4 ? "rgba(239, 68, 68, 0.8)" : "#ef4444"),
+                  }}
+                  title={`${annotation.annotation_id} ${annotation.label} ${annotation.note}`}
+                  ref={(el) => {
+                    if (el) {
+                      boxCallbacks.current.set(annotation.annotation_id, () => {
+                        if (holdControl.current) clickAnnotation(annotation);
+                        else clickAnnotation(annotation, true);
+                        clickLatest.current = annotation;
+                      });
+                    } 
+                    else boxCallbacks.current.delete(annotation.annotation_id);
+                  }}
+                >
+                  {selected && canvasScale > CANVAS_EDIT_THRESHOLD && 
+                  <div className="move edit-handle rounded-full cursor-move -top-2 -left-2"/>
+                  }
+                  {selected && canvasScale > CANVAS_EDIT_THRESHOLD && selectedAnnotationSet.size + selectedPredictionSet.size === 1 && 
+                  <div className="resize edit-handle cursor-nwse-resize -bottom-2 -right-2"/>
+                  } 
+                </div>
+                );
+              })}
           </div>
+
+
+
+          
           {showUI &&
           <div className="right-3 bottom-3 absolute flex flex-col gap-1.5">
             <div className="flex flex-col gap-1.5 bg-[#141418] p-1 border border-[#282830] border-solid rounded-lg">

@@ -1,12 +1,15 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Annotation, focusCoords, Prediction, Sequence } from "~/types/sequence";
 
 // Would it be helpful to separate these contexts and hooks into their own files?
-
+type ViewerMode = "select" | "edit" | "add"
 
 interface SequenceContextType {
   selectedSequence: Sequence | null;
   setSelectedSequence: React.Dispatch<React.SetStateAction<Sequence | null>>;
+
+  holdControl: React.RefObject<boolean>;
+  holdShift: React.RefObject<boolean>;
 }
 
 interface TimelineContextType {
@@ -20,20 +23,27 @@ interface TimelineContextType {
 interface AnnotationContextType {
   activeAnnotations: Annotation[];
   setActiveAnnotations: React.Dispatch<React.SetStateAction<Annotation[]>>;
+  selectedAnnotations: Annotation[];
+  selectedAnnotationSet: Set<Annotation>;
+  clickAnnotation: (ann : Annotation, clear? : boolean) => void;
 
-  selectedAnnotations: number[];
-  setSelectedAnnotations: React.Dispatch<React.SetStateAction<number[]>>;
 
   activePredictions: Prediction[];
   setActivePredictions: React.Dispatch<React.SetStateAction<Prediction[]>>;
+  selectedPredictions: Prediction[];
+  selectedPredictionSet: Set<Prediction>;
+  clickPrediction: (pred : Prediction, clear? : boolean) => void;
 
-  selectedPredictions: number[];
-  setSelectedPredictions: React.Dispatch<React.SetStateAction<number[]>>;
+  clickLatest: React.RefObject<Annotation | Prediction | null>;
 }
 
 interface ViewerContextType {
   focusLocation: focusCoords | null;
   setFocusLocation: React.Dispatch<React.SetStateAction<focusCoords | null>>;
+
+  viewerMode : ViewerMode;
+  setViewerMode: React.Dispatch<React.SetStateAction<ViewerMode>>;
+
 }
 
 
@@ -45,9 +55,44 @@ const ViewerContext = createContext<ViewerContextType | null>(null);
 
 export function SequenceProvider({children}: {children: ReactNode}){
   const [selectedSequence, setSelectedSequence] = useState<Sequence | null>(null);
+  const holdControl = useRef(false);
+  const holdShift = useRef(false);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Control"){
+        holdControl.current = true;
+      }
+
+      if (event.key === "Shift"){
+        holdShift.current = true;
+      }
+    };
+
+    const handleKeyUp = (event : KeyboardEvent) => {
+      if (event.key === "Control"){
+        holdControl.current = false;
+      }
+
+      if (event.key === "Shift"){
+        holdShift.current = false;
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp)
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+    };
+  }, []);
 
   return (
-    <SequenceContext.Provider value={{selectedSequence, setSelectedSequence}}>
+    <SequenceContext.Provider value={{
+      selectedSequence, setSelectedSequence,
+      holdControl, holdShift
+    }}>
       {children}
     </SequenceContext.Provider>
   );
@@ -93,17 +138,42 @@ export function useTimeline() {
 
 export function AnnotationProvider({children}: {children: ReactNode}){
   const [activeAnnotations, setActiveAnnotations] = useState<Annotation[]>([]);
-  const [selectedAnnotations, setSelectedAnnotations] = useState<number[]>([]);
+  const [selectedAnnotations, setSelectedAnnotations] = useState<Annotation[]>([]);
+  const selectedAnnotationSet = useMemo(() => new Set(selectedAnnotations), [selectedAnnotations]);
 
   const [activePredictions, setActivePredictions] = useState<Prediction[]>([]);
-  const [selectedPredictions, setSelectedPredictions] = useState<number[]>([]);
+  const [selectedPredictions, setSelectedPredictions] = useState<Prediction[]>([]);
+  const selectedPredictionSet = useMemo(() => new Set(selectedPredictions), [selectedPredictions]);
+
+  const clickLatest = useRef<Annotation | Prediction>(null);
+
+  const clickAnnotation = (ann : Annotation, clear : boolean = false) => {
+    if (clear) {
+      if (selectedAnnotationSet.has(ann)) setSelectedAnnotations([]);
+      else setSelectedAnnotations([ann]);
+    } 
+    else if (selectedAnnotationSet.has(ann)) setSelectedAnnotations(selectedAnnotations.filter((a : Annotation) => a !== ann)); 
+    else setSelectedAnnotations([ann, ...selectedAnnotations])
+  }
+  const clickPrediction = (pred : Prediction, clear : boolean = false) => {
+    if (clear){
+      if (selectedPredictionSet.has(pred)) setSelectedPredictions([]);
+      else setSelectedPredictions([pred]);
+    }
+    else if (selectedPredictionSet.has(pred)) setSelectedPredictions(selectedPredictions.filter((p : Prediction) => p !== pred));
+    else setSelectedPredictions([pred, ...selectedPredictions]);
+  }
+
 
   return (
     <AnnotationContext.Provider value={{
       activeAnnotations, setActiveAnnotations,
-      selectedAnnotations, setSelectedAnnotations,
+      selectedAnnotations, selectedAnnotationSet,
+      clickAnnotation,
       activePredictions, setActivePredictions,
-      selectedPredictions, setSelectedPredictions
+      selectedPredictions, selectedPredictionSet,
+      clickPrediction,
+      clickLatest
     }}>
       {children}
     </AnnotationContext.Provider>
@@ -123,11 +193,14 @@ export function useAnnotations() {
 }
 
 export function ViewerProvider({children}: {children: ReactNode}){
-  const [placingAnnotations, setPlacingAnnotations] = useState(false);
   const [focusLocation, setFocusLocation] = useState<focusCoords | null>(null);
+  const [viewerMode, setViewerMode] = useState<ViewerMode>("edit");
 
   return (
-    <ViewerContext.Provider value={{focusLocation, setFocusLocation}}>
+    <ViewerContext.Provider value={{
+      focusLocation, setFocusLocation,
+      viewerMode, setViewerMode,
+    }}>
       {children}
     </ViewerContext.Provider>
   );
