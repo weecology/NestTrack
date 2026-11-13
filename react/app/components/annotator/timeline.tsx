@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Frame } from "~/types/sequence";
-import { useSequence, useTimeline } from "./annotate-contexts";
+import { useSequence } from "./contexts/useSequence";
 
 interface TimelineProps {
   frames : Frame[];
@@ -12,10 +12,15 @@ interface TimelineProps {
 
 export function Timeline(){
   // Context hooks
-  const { selectedSequence, holdControl, holdShift } = useSequence();
-  const { activeFrame, setActiveFrame, selectedFrames, setSelectedFrames} = useTimeline();
-  const frames = selectedSequence?.frames ? selectedSequence.frames : [];
+  const { 
+    selectedSequence, 
+    holdControl, holdShift, 
+    activeFrame, setActiveFrame, 
+    selectedFrames, setSelectedFrames,
+  } = useSequence();
 
+
+  const frames = selectedSequence?.frames ? selectedSequence.frames : [];
 
   // UI hovering tracking
   const [hoveredBar, setHoveredBar] = useState<number | null>(null)
@@ -178,9 +183,8 @@ export function Timeline(){
           >
             {frames ? 
               (frames.map((frame : Frame, index : number) => {
-              const predictionCount = frame.predictions ? frame.predictions.length : 0;
-              // Rejected boxes aren't drawn, so they don't count either.
-              const annotationCount = frame.annotations ? frame.annotations.filter((a) => a.action !== "rejected").length : 0;
+              const predictionCount = frame.predictions.filter((p) => p.action !== "reviewed").length;
+              const annotationCount = frame.annotations.filter((a) => a.action !== "rejected").length;
               const total = predictionCount + annotationCount;
               const isSelected = selectedFramesSet.has(index);
               const isActive = index === activeFrame;

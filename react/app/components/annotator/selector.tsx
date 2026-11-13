@@ -5,7 +5,26 @@ import { loadAnnotations, withSavedAnnotations } from "~/services/annotations";
 import { API_URL } from "~/config/api";
 import { useDropboxStatus } from "~/hooks/useDropboxStatus";
 import { DropboxConnect } from "./dropbox-connect";
-import { useSelectSequence } from "./annotate-contexts";
+import { useSequence } from "./contexts/useSequence";
+import { useAnnotations } from "./contexts/useAnnotations";
+
+
+function useSelectSequence() {
+  const { setSelectedSequence, setActiveFrame, setSelectedFrames } = useSequence();
+  const { setActiveAnnotations, setActivePredictions } = useAnnotations();
+
+  return (sequence: Sequence | null) => {
+    setSelectedSequence(sequence);
+
+    setActiveFrame(0);
+    setSelectedFrames([]);
+
+    const firstFrame = sequence?.frames[0];
+
+    setActiveAnnotations(firstFrame?.annotations ?? []);
+    setActivePredictions(firstFrame?.predictions ?? []);
+  };
+}
 
 export function Selector() {
   const onSelectSequence = useSelectSequence();
@@ -57,6 +76,8 @@ export function Selector() {
       const unsortedFrames = data.frames || [];      
       const sortedFrames = unsortedFrames.map((frame: any) => (
         {
+        annotations: [],
+        predictions: [],
         ...frame,
         flight_date: new Date(frame.flight_date),
         // flight_date is a plain date like 2023-02-17, which JS reads as midnight

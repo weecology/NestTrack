@@ -1,76 +1,138 @@
-import { useRef, useState } from "react";
-import type { Annotation, focusCoords, Prediction } from "~/types/sequence";
 
-interface boxProps {
-  canvasScale : number;
-  canvasPosition : { x: number; y: number };
-  moveTransform : { x: number; y: number } | null;
-  resizeTransform : { x: number; y: number } | null;
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { Annotation, Prediction } from "~/types/sequence";
+import {
+  boxPctToScreen,
+  clampBox,
+  getViewportGeometry,
+  imageToScreen,
+  screenToImage,
+  screenDeltaToImage,
+  transformBox,
+  type Dimensions,
+  type Point,
+  type ViewportGeometry,
+} from "~/services/canvasGeometry"
+
+interface useBoxProps {
+  canvasScale: number;
+  canvasPosition: Point;
+  editTransform: Point | null;
+  editType: "resize" | "move" | "add" | "select" | null;
+  container: React.RefObject<HTMLDivElement | null>;
 }
 
-export const useBox = ({canvasScale, canvasPosition, moveTransform, resizeTransform}: boxProps) => {
-  // Scaling for predictions and annotations
-  // to-do: make annotation display independent of canvas scale (make annotations not a child of the canvas)
-  const [imageSize, setImageSize] = useState({width: 0, height: 0});
-  const [containerSize, setContainerSize] = useState({width: 0, height: 0});
-  const containerRef = useRef<HTMLDivElement>(null);
+export const useBox = ({canvasScale, canvasPosition, editTransform, editType, container}: useBoxProps) => {
+  const [imageSize, setImageSize] = useState<Dimensions>({width: 0, height: 0});
 
-  const imgScale = imageSize.width > 0 && imageSize.height > 0 ? Math.min(containerSize.width / imageSize.width, containerSize.height / imageSize.height) : 0;
+  const [containerSize, setContainerSize] = useState<Dimensions>({width: 0, height: 0});
 
-  const displayedWidth = imageSize.width * imgScale * canvasScale;
-  const displayedHeight = imageSize.height * imgScale * canvasScale;
+  // Shared geometry for all coordinate calculations.
+  const geometry = useMemo(() => getViewportGeometry({
+    imageSize,
+    containerSize,
+    canvasScale,
+    canvasPosition,
+  }),
+    [imageSize, containerSize, canvasScale, canvasPosition]
+  );
 
-  const offsetX = (containerSize.width - displayedWidth) / 2 + canvasPosition.x;
-  const offsetY = (containerSize.height - displayedHeight) / 2 + canvasPosition.y;
+  // Observe container dimensions.
+  useEffect(() => {
+    const element = container.current;
+    if (!element) return;
 
+    const updateSize = () => {
+      const rect = element.getBoundingClientRect();
 
-  const translateBox = (x: number, y: number, width: number, height: number, selected : boolean) => {
-    return {
-      left: offsetX + (x / 100) * displayedWidth + (moveTransform && selected ? moveTransform.x : 0),
-      top: offsetY + (y / 100) * displayedHeight + (moveTransform && selected ? moveTransform.y : 0),
-      width: (width / 100) * displayedWidth + (resizeTransform && selected ? resizeTransform.x : 0),
-      height: (height / 100) * displayedHeight + (resizeTransform && selected ? resizeTransform.y : 0),
+      setContainerSize({
+        width: rect.width,
+        height: rect.height,
+      });
+    };
 
+    const observer = new ResizeObserver(updateSize);
+
+    observer.observe(element);
+    updateSize();
+
+    return () => observer.disconnect();
+  }, []);
+
+  // Convert a percentage-based box to screen coordinates.
+  const percentToScreen = useCallback((box: {x: number; y: number; width: number; height: number;}, edit: boolean) => {
+    let transformed = box;
+
+    if (
+      edit &&
+      editTransform &&
+      (editType === "move" || editType === "resize")
+    ) {
+      const delta = screenDeltaToImage(editTransform, geometry);
+
+      transformed = transformBox(box, delta, editType);
     }
-  }
 
-  const center = (focus: focusCoords) => {
-    const displayedWidth = imageSize.width * imgScale;
-    const displayedHeight = imageSize.height * imgScale;
-    const offsetX = (containerSize.width - displayedWidth) / 2;
-    const offsetY = (containerSize.height - displayedHeight) / 2;
-    const canvasX = offsetX + (focus.x / 100) * displayedWidth;
-    const canvasY = offsetY + (focus.y / 100) * displayedHeight;
+    return boxPctToScreen(transformed, geometry);
+  },
+    [geometry, editTransform, editType]
+  );
 
-    const focusX = (containerSize.width / 2 - canvasX) * canvasScale;
-    const focusY = (containerSize.height / 2 - canvasY) * canvasScale;
-    return {
-      focusX, focusY
-    }
-  }
-
-  const applyTransform = (box: Prediction | Annotation) => {
-    const { x, y, width, height } = box.box_pct
-
-    const left = offsetX + (x / 100) * displayedWidth + (moveTransform ? moveTransform.x : 0);
-    const top = offsetY + (y / 100) * displayedHeight + (moveTransform  ? moveTransform.y : 0);
-    const newWidth = (width / 100) * displayedWidth + (resizeTransform  ? resizeTransform.x : 0);
-    const newHeight = (height / 100) * displayedHeight + (resizeTransform ? resizeTransform.y : 0);
+  // Calculate canvas translation required to center an image location.
+  const center = useCallback((coords: Point) => {
+    const position = imageToScreen(coords, {
+      ...geometry,
+      offsetX: (containerSize.width - geometry.width) / 2,
+      offsetY: (containerSize.height - geometry.height) / 2,
+    });
 
     return {
-      x: ((left - offsetX) / displayedWidth) * 100,
-      y: ((top - offsetY) / displayedHeight) * 100,
-      width: (newWidth / displayedWidth) * 100,
-      height: (newHeight / displayedHeight) * 100
+      focusX: containerSize.width / 2 - position.x,
+      focusY: containerSize.height / 2 - position.y,
+    };
+  },
+    [geometry, containerSize, canvasScale]
+  );
+
+  // Convert screen coordinates into percentage image coordinates.
+  const screenToPercent = useCallback((x: number, y: number): Point | null => {
+    if (!container.current || !geometry.width || !geometry.height) {
+      return null;
     }
-  }
+
+    const rect = container.current.getBoundingClientRect();
+
+    return screenToImage(
+      {
+        x: x - rect.left,
+        y: y - rect.top,
+      },
+      geometry
+    );
+  },
+    [container, geometry]
+  );
+
+  // Apply the current edit transformation and return a new box.
+  const applyTransform = useCallback((box: Prediction | Annotation, transform: Point, type: "move" | "resize") => {
+    const delta = screenDeltaToImage(transform, geometry);
+
+    return {
+      ...box,
+      box_pct: clampBox(
+        transformBox(box.box_pct, delta, type)
+      ),
+    };
+  },
+    [geometry]
+  );
 
   return {
     center,
-    translateBox,
+    percentToScreen,
     setImageSize,
-    setContainerSize,
-    containerRef,
-    applyTransform
-  }
-}
+    applyTransform,
+    screenToPercent,
+    geometry,
+  };
+};
