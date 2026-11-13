@@ -2,13 +2,13 @@ import type { Annotation, Prediction } from "~/types/sequence";
 import { useSequence } from "./contexts/useSequence";
 import { useAnnotations } from "./contexts/useAnnotations";
 import { useViewer } from "./contexts/useViewer";
-import { CANVAS_EDIT_THRESHOLD } from "~/config/settings";
 import { useCallback } from "react";
 
 interface BoxProps {
   source: Annotation | Prediction;
   boxCallbacks: React.RefObject<Map<string, () => void>>;
-  canvasScale: number;
+  borderWidth: number;
+  showEdit: boolean;
   shouldAnimate: boolean;
   translateBox: (box_pct: {x: number; y: number; width: number; height: number;}, edit: boolean) => {
     left: number;
@@ -19,13 +19,10 @@ interface BoxProps {
 };
 
 
-export function Box ( { source, boxCallbacks, translateBox, canvasScale, shouldAnimate} : BoxProps) {
+export function Box ( { source, boxCallbacks, translateBox, borderWidth, showEdit, shouldAnimate} : BoxProps) {
   const { selectedPredictionSet, selectedAnnotationSet, clickBox, clickLatest } = useAnnotations();
   const { viewerMode } = useViewer();
   const { holdControl } = useSequence();
-
-  const borderWidth = Math.min(Math.max(5 / canvasScale, 3), 5);
-  const showEdit = canvasScale > CANVAS_EDIT_THRESHOLD && viewerMode === "edit";
 
 
   const isAnnotation = source.type === "annotation";

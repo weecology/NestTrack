@@ -8,13 +8,14 @@ import { Box } from "./box";
 import { useAnnotations } from "./contexts/useAnnotations";
 import { useSequence } from "./contexts/useSequence";
 import { useViewer } from "./contexts/useViewer";
+import { BOX_EDIT } from "~/config/settings";
 
 
 export function Viewer() {
   const { selectedSequence, activeFrame } = useSequence();
-  const { focusLocation } = useViewer();
+  const { viewerMode, focusLocation } = useViewer();
   const { activeAnnotations, activePredictions } = useAnnotations();
-
+  const { editHandleScaleThreshold, borderMin, borderMax, borderScaleDirection, borderScaleFactor } = BOX_EDIT;
 
   // Current frame
   const frame = selectedSequence?.frames ? selectedSequence.frames[activeFrame] : null;
@@ -30,6 +31,12 @@ export function Viewer() {
   const [editTransform, setEditTransform] = useState<{ x: number; y: number } | null>(null);
   const [editType, setEditType] = useState<"resize" | "move" | "add" | "select" | null>(null)
   const boxCallbacks = useRef(new Map<string, () => void>());
+
+  // Box properties
+  const borderWidth = Math.min(
+    Math.max(
+      borderScaleDirection === "in" ? borderScaleFactor / canvasScale : borderScaleFactor * canvasScale, borderMin), borderMax);
+  const showEdit = canvasScale > editHandleScaleThreshold && viewerMode === "edit";
 
 
   // Animation state for focusing and resetting
@@ -138,7 +145,8 @@ export function Viewer() {
                 boxCallbacks={boxCallbacks} 
                 translateBox={box.percentToScreen} 
                 shouldAnimate={shouldAnimate} 
-                canvasScale={canvasScale}
+                borderWidth={borderWidth}
+                showEdit={showEdit}
               />)
             )}
 
@@ -150,7 +158,8 @@ export function Viewer() {
                 boxCallbacks={boxCallbacks} 
                 translateBox={box.percentToScreen} 
                 shouldAnimate={shouldAnimate} 
-                canvasScale={canvasScale}
+                borderWidth={borderWidth}
+                showEdit={showEdit}
               />)
             )}
 
