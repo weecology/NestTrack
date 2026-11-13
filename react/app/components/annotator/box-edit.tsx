@@ -146,7 +146,9 @@ export function BoxEdit({ onClose }: BoxEditProps) {
 
 
 
-  if (currentAnnotations.length === 0) return null;
+  if (currentAnnotations.length === 0){
+    onClose();
+  }
   return (
     <div className="flex flex-col gap-3 p-3 bg-[#141418] border border-[#282830] rounded-lg w-full">
 
@@ -190,7 +192,7 @@ export function BoxEdit({ onClose }: BoxEditProps) {
         <label className="label-class">Species</label>
         <select
           className="input-class"
-          value={getValue("species").mixed ? "Mixed values" : ""}
+          value={getValue("species").mixed ? "Mixed values" : getValue("species").value}
           onChange={e => updateField("species", e.target.value === "" ? null : e.target.value)}
         >
           <option value="Mixed values" disabled>

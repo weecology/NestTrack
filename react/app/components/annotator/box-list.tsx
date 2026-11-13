@@ -79,6 +79,7 @@ export function BoxList(){
   // Clears box selection when changing filter or frame
   useEffect(() => {
     clearSelected();
+    setShowBoxEdit(false);
   },
     [viewFilter, sourceFilter, rejectFilter, activeFrame, selectedFrames]
   );
@@ -151,8 +152,9 @@ export function BoxList(){
         : groupAnns(selectedAnnotations);
 
       updateAnnotations(anns, { action: "accepted" });
+      setRejectFilter("current");
     }
-
+    
     if (sourceFilter === "all") {
       setSelectedAnnotations(selectAnns);
       setSelectedPredictions([]);
