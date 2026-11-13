@@ -23,9 +23,13 @@ type CommonValue = {
 
 
 export function BoxEdit({ onClose }: BoxEditProps) {
-  const { selectedAnnotations, selectedAnnotationSet } = useAnnotations();
+  const { selectedAnnotationSet } = useAnnotations();
   const { updateAnnotations, selectedSequence } = useSequence();
 
+  // Draft of edits
+  const [draft, setDraft] = useState<AnnotationDraft>({});
+  
+  // Empties draft if selection changes
   const selectionKey = useMemo(
     () => [...selectedAnnotationSet].sort().join("|"),
     [selectedAnnotationSet]
@@ -35,24 +39,24 @@ export function BoxEdit({ onClose }: BoxEditProps) {
     setDraft({});
   }, [selectionKey]);
 
+
+  // Current updated annotations based off of ids
   const currentAnnotations = useMemo(() => {  
-  if (!selectedSequence) return [];
+    if (!selectedSequence) return [];
 
-  return selectedSequence.frames.flatMap(frame =>
-    frame.annotations.filter(ann =>
-      selectedAnnotationSet.has(ann.annotation_id)
-    )
-  );
-}, [selectedSequence, selectedAnnotationSet]);
-
-  const [draft, setDraft] = useState<AnnotationDraft>({});
+    return selectedSequence.frames.flatMap(frame =>
+      frame.annotations.filter(ann =>
+        selectedAnnotationSet.has(ann.annotation_id)
+      )
+    );
+  }, [selectedSequence, selectedAnnotationSet]);
 
 
+  // Whether selection size is one, used to enable box_pct editing
   const singleSelection = currentAnnotations.length === 1;
 
 
-  // Get the common value across selected annotations.
-  // Returns empty string when values differ.
+  // Get the common value across selected annotations
   const commonValue = <K extends EditableField>(key: K): CommonValue => {
     if (currentAnnotations.length === 0) {
       return { value: "", mixed: false };
@@ -70,7 +74,8 @@ export function BoxEdit({ onClose }: BoxEditProps) {
     };
   };
 
-  // Draft takes priority over original values
+
+  // Current shown values, draft has priority
   const getValue = (key: EditableField): CommonValue => {
     if (Object.prototype.hasOwnProperty.call(draft, key)) {
       return {
@@ -82,6 +87,8 @@ export function BoxEdit({ onClose }: BoxEditProps) {
     return commonValue(key);
   };
 
+
+  // Updates draft field
   const updateField = <K extends EditableField>(
     field: K,
     value: Annotation[K]
@@ -92,6 +99,8 @@ export function BoxEdit({ onClose }: BoxEditProps) {
     }));
   };
 
+
+  // Update draft coordinates
   const updateCoordinate = (
     coordinate: keyof Annotation["box_pct"],
     value: number
@@ -101,14 +110,15 @@ export function BoxEdit({ onClose }: BoxEditProps) {
     setDraft(prev => ({
       ...prev,
       box_pct: {
-        ...selectedAnnotations[0].box_pct,
+        ...currentAnnotations[0].box_pct,
         ...prev.box_pct,
         [coordinate]: value,
       },
     }));
   };
 
-  // Commit all changes at once
+
+  // Apply all changes at once
   const handleApply  = () => {
     if (currentAnnotations.length === 0) {
       onClose();
@@ -134,9 +144,9 @@ export function BoxEdit({ onClose }: BoxEditProps) {
     onClose();
   };
 
-  if (selectedAnnotations.length === 0) return null;
 
 
+  if (currentAnnotations.length === 0) return null;
   return (
     <div className="flex flex-col gap-3 p-3 bg-[#141418] border border-[#282830] rounded-lg w-full">
 
@@ -155,8 +165,8 @@ export function BoxEdit({ onClose }: BoxEditProps) {
       </div>
 
       <p className="text-[10px] text-[#626272]">
-        Editing {selectedAnnotations.length} annotation
-        {selectedAnnotations.length !== 1 ? "s" : ""}
+        Editing {currentAnnotations.length} annotation
+        {currentAnnotations.length !== 1 ? "s" : ""}
       </p>
 
       {/* Label */}
@@ -244,7 +254,7 @@ export function BoxEdit({ onClose }: BoxEditProps) {
                 className="input-class disabled:opacity-40"
                 value={
                   singleSelection
-                    ? draft.box_pct?.[key] ?? selectedAnnotations[0].box_pct[key]
+                    ? draft.box_pct?.[key] ?? currentAnnotations[0].box_pct[key]
                     : ""
                 }
                 onChange={e => {

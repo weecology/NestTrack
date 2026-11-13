@@ -8,15 +8,10 @@ import { useViewer } from "~/components/annotator/contexts/useViewer";
 import { CANVAS_ZOOM } from "~/config/settings";
 import { newAnnId } from "~/services/annIds";
 
-import { clampBox, intersects } from "~/services/canvasGeometry";
+import { clampBox, intersects, type Point } from "~/services/canvasGeometry";
 
 import type { Annotation, Prediction } from "~/types/sequence";
 import { flushSync } from "react-dom";
-
-interface Point {
-  x: number;
-  y: number;
-}
 
 type EditType = "select" | "add" | "move" | "resize" | null;
 
@@ -37,12 +32,6 @@ interface CanvasProps {
     type: "move" | "resize"
   ) => Prediction | Annotation;
 
-  // Called when a move or resize is completed.
-  onTransformComplete?: (
-    annotations: Annotation[],
-    predictions: Prediction[]
-  ) => void;
-
   setShouldAnimate: React.Dispatch<React.SetStateAction<boolean>>;
 
   canvasScale: number;
@@ -57,16 +46,12 @@ interface CanvasProps {
   editType: EditType;
   setEditType: React.Dispatch<React.SetStateAction<EditType>>;
 
-  screenToImagePercent: (
-    x: number,
-    y: number
-  ) => Point | null;
+  screenToImagePercent: (x: number, y: number) => Point | null;
 }
 
 export const useCanvas = ({
   boxCallbacks,
   applyTransform,
-  onTransformComplete,
   setShouldAnimate,
   canvasScale,
   setCanvasScale,
@@ -86,22 +71,15 @@ export const useCanvas = ({
   const { minScale, maxScale, zoomSensitivity } = CANVAS_ZOOM;
 
 
-  // --------------------------------------------------
-  // Interaction state
-  // --------------------------------------------------
-
+  
+  // Current interaction state
   const interaction = useRef<Interaction | null>(null);
 
-  // Latest pointer position waiting for the next animation frame.
+  // Animation waiting refs
   const pendingPointer = useRef<Point | null>(null);
-
   const frameRef = useRef<number | null>(null);
 
-
-  // --------------------------------------------------
-  // Pointer update scheduling
-  // --------------------------------------------------
-
+  // Animation update scheduling
   const scheduleUpdate = useCallback(() => {
     if (frameRef.current !== null) return;
 
@@ -135,6 +113,8 @@ export const useCanvas = ({
   }, [setCanvasPosition, setEditTransform]);
 
 
+
+  // Interaction cleanup
   const cancelPendingUpdate = useCallback(() => {
     if (frameRef.current !== null) {
       cancelAnimationFrame(frameRef.current);
@@ -143,11 +123,6 @@ export const useCanvas = ({
 
     pendingPointer.current = null;
   }, []);
-
-
-  // --------------------------------------------------
-  // Interaction cleanup
-  // --------------------------------------------------
 
   const endInteraction = useCallback(() => {
     cancelPendingUpdate();
@@ -158,7 +133,6 @@ export const useCanvas = ({
     setEditType(null);
   }, [cancelPendingUpdate, setEditTransform, setEditType]);
 
-
   useEffect(() => {
     return () => {
       cancelPendingUpdate();
@@ -167,10 +141,8 @@ export const useCanvas = ({
   }, [cancelPendingUpdate]);
 
 
-  // --------------------------------------------------
-  // Zoom
-  // --------------------------------------------------
 
+  // Zoom towards focal point
   const zoomAt = useCallback(
     (newScale: number, focalPoint: Point) => {
       const clampedScale = Math.max(
@@ -191,7 +163,7 @@ export const useCanvas = ({
     [canvasScale, canvasPosition, minScale, maxScale, setCanvasScale, setCanvasPosition]
   );
 
-
+  // Zoom on wheel scroll
   const handleWheel = useCallback(
     (e: WheelEvent<HTMLElement>) => {
       setShouldAnimate(false);
@@ -205,34 +177,27 @@ export const useCanvas = ({
 
       const direction = e.deltaY < 0 ? 1 : -1;
 
-      zoomAt(
-        canvasScale + direction * zoomSensitivity,
-        focalPoint
-      );
+      zoomAt(canvasScale + direction * zoomSensitivity, focalPoint);
     },
     [canvasScale, zoomSensitivity, zoomAt, setShouldAnimate]
   );
 
-
+  // Zoom on button press
   const zoom = useCallback(
     (direction: number) => {
       setShouldAnimate(false);
 
       const directionMultiplier = direction < 0 ? 1 : -1;
 
-      zoomAt(
-        canvasScale + directionMultiplier * zoomSensitivity,
-        { x: 0, y: 0 }
-      );
+      zoomAt(canvasScale + directionMultiplier * zoomSensitivity, {x: 0, y: 0});
     },
     [canvasScale, zoomSensitivity, zoomAt, setShouldAnimate]
   );
 
 
-  // --------------------------------------------------
+  
+  // Pointer events
   // Pointer down
-  // --------------------------------------------------
-
   const handlePointerDown = useCallback(
     (e: PointerEvent<HTMLElement>) => {
       setShouldAnimate(false);
@@ -310,11 +275,7 @@ export const useCanvas = ({
     ]
   );
 
-
-  // --------------------------------------------------
   // Pointer move
-  // --------------------------------------------------
-
   const handlePointerMove = useCallback(
     (e: PointerEvent<HTMLElement>) => {
       if (!interaction.current) return;
@@ -329,11 +290,8 @@ export const useCanvas = ({
     [scheduleUpdate]
   );
 
-
-  // --------------------------------------------------
-  // Annotation creation
-  // --------------------------------------------------
-
+  // Pointer up functions
+  // add a new annotation
   const createAnnotation = useCallback(
     (start: Point, end: Point) => {
       if (!selectedSequence) return;
@@ -350,9 +308,6 @@ export const useCanvas = ({
         height: Math.abs(endCoords.y - startCoords.y),
       });
 
-      // Ignore accidental clicks or extremely small boxes.
-      if (box.width < 0.05 || box.height < 0.05) return;
-
       const annotation: Annotation = {
         type: "annotation",
         annotation_id: newAnnId(selectedSequence, activeFrame),
@@ -367,15 +322,12 @@ export const useCanvas = ({
 
       addAnnotations(new Map([[activeFrame, [annotation]]]));
       setSelectedAnnotations([annotation]);
+      setViewerMode("edit");
     },
-    [
-      selectedSequence,
-      activeFrame,
-      screenToImagePercent,
-      addAnnotations,
-    ]
+    [selectedSequence, activeFrame, screenToImagePercent, addAnnotations]
   );
 
+  // apply the editTransform transformations
   const commitTransform = useCallback(
     (delta: Point, type: "move" | "resize") => {
       const updated = selectedAnnotations.map(
@@ -401,14 +353,10 @@ export const useCanvas = ({
       });
 
     },
-    [
-      selectedAnnotations,
-      applyTransform,
-      updateAnnotations,
-      activeFrame
-    ]
+    [selectedAnnotations, applyTransform, updateAnnotations, activeFrame]
   );
 
+  // apply the select box to select
   const commitSelect = useCallback(
     (start: Point, delta: Point) => {
       if (!selectedSequence) return;
@@ -429,9 +377,6 @@ export const useCanvas = ({
         height: Math.abs(endCoords.y - startCoords.y),
       });
 
-      // Inclusive intersection: boxes touching an edge are selected.
-
-      const frame = selectedSequence.frames[activeFrame];
 
       const annotations = activeAnnotations.filter(
         ann => intersects(ann.box_pct, selectionBox)
@@ -446,25 +391,18 @@ export const useCanvas = ({
 
       if (annotations.length + predictions.length > 0) setViewerMode("edit");
     },
-    [
-      selectedSequence,
-      activeFrame,
-      screenToImagePercent,
-    ]
+    [selectedSequence, activeFrame, screenToImagePercent]
   );
 
-  // --------------------------------------------------
-  // Pointer up
-  // --------------------------------------------------
 
+
+  // Pointer up
   const handlePointerUp = useCallback(
     (e: PointerEvent<HTMLElement>) => {
       const current = interaction.current;
 
       if (!current) return;
 
-      // Calculate the final delta directly from pointerup.
-      // Do not rely on the last scheduled React state update.
       const delta = {
         x: e.clientX - current.start.x,
         y: e.clientY - current.start.y,
@@ -526,25 +464,21 @@ export const useCanvas = ({
       selectedAnnotations,
       selectedPredictions,
       applyTransform,
-      onTransformComplete,
       endInteraction,
     ]
   );
 
 
-  // --------------------------------------------------
-  // Pointer cancellation
-  // --------------------------------------------------
 
+  // Pointer cancel
   const handlePointerCancel = useCallback(() => {
     endInteraction();
   }, [endInteraction]);
 
 
-  // --------------------------------------------------
-  // Camera controls
-  // --------------------------------------------------
-
+ 
+  // Other controls
+  // resets to fit image in canvas
   const reset = useCallback(() => {
     setShouldAnimate(true);
 
@@ -552,7 +486,7 @@ export const useCanvas = ({
     setCanvasPosition({ x: 0, y: 0 });
   }, [setShouldAnimate, setCanvasScale, setCanvasPosition]);
 
-
+  // focuses/centers the image on a point
   const focus = useCallback(
     (x: number, y: number) => {
       setCanvasPosition({ x, y });
@@ -560,10 +494,7 @@ export const useCanvas = ({
     [setCanvasPosition]
   );
 
-
-  // --------------------------------------------------
-  // Returned bindings
-  // --------------------------------------------------
+  
 
   return {
     reset,

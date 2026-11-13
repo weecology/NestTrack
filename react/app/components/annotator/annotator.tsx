@@ -9,11 +9,12 @@ import { useViewer } from "./contexts/useViewer";
 
 
 export function Annotator() {
+  // Current state of the entire sequence, including annotations and predictions
   const { selectedSequence, setActiveFrame, setSelectedFrames } = useSequence();
 
-  
 
-  // Either panel can be tucked away to give the image more room.
+
+  // Panel toggles to give the image more room
   const [showSequences, setShowSequences] = useState(true);
   const [showTimeline, setShowTimeline] = useState(true);
 
@@ -30,7 +31,6 @@ export function Annotator() {
         target.tagName === "TEXTAREA" ||
         target.isContentEditable
       ) return;
-
 
       if (event.key === "ArrowLeft") {
         setActiveFrame((i) => Math.max(0, i - 1));

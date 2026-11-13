@@ -23,11 +23,12 @@ interface useBoxProps {
 }
 
 export const useBox = ({canvasScale, canvasPosition, editTransform, editType, container}: useBoxProps) => {
+  // Image and container dimension tracking
   const [imageSize, setImageSize] = useState<Dimensions>({width: 0, height: 0});
-
   const [containerSize, setContainerSize] = useState<Dimensions>({width: 0, height: 0});
 
-  // Shared geometry for all coordinate calculations.
+
+  // Shared geometry for all coordinate calculations
   const geometry = useMemo(() => getViewportGeometry({
     imageSize,
     containerSize,
@@ -37,7 +38,8 @@ export const useBox = ({canvasScale, canvasPosition, editTransform, editType, co
     [imageSize, containerSize, canvasScale, canvasPosition]
   );
 
-  // Observe container dimensions.
+
+  // Observe container dimensions
   useEffect(() => {
     const element = container.current;
     if (!element) return;
@@ -59,7 +61,8 @@ export const useBox = ({canvasScale, canvasPosition, editTransform, editType, co
     return () => observer.disconnect();
   }, []);
 
-  // Convert a percentage-based box to screen coordinates.
+
+  // Convert a percentage-based box to screen coordinates
   const percentToScreen = useCallback((box: {x: number; y: number; width: number; height: number;}, edit: boolean) => {
     let transformed = box;
 
@@ -78,7 +81,8 @@ export const useBox = ({canvasScale, canvasPosition, editTransform, editType, co
     [geometry, editTransform, editType]
   );
 
-  // Calculate canvas translation required to center an image location.
+
+  // Calculate canvas translation required to center an image location
   const center = useCallback((coords: Point) => {
     const position = imageToScreen(coords, {
       ...geometry,
@@ -94,7 +98,8 @@ export const useBox = ({canvasScale, canvasPosition, editTransform, editType, co
     [geometry, containerSize, canvasScale]
   );
 
-  // Convert screen coordinates into percentage image coordinates.
+
+  // Convert screen coordinates into percentage image coordinates
   const screenToPercent = useCallback((x: number, y: number): Point | null => {
     if (!container.current || !geometry.width || !geometry.height) {
       return null;
@@ -113,7 +118,8 @@ export const useBox = ({canvasScale, canvasPosition, editTransform, editType, co
     [container, geometry]
   );
 
-  // Apply the current edit transformation and return a new box.
+
+  // Apply the current edit transformation and return a new box
   const applyTransform = useCallback((box: Prediction | Annotation, transform: Point, type: "move" | "resize") => {
     const delta = screenDeltaToImage(transform, geometry);
 
@@ -126,6 +132,7 @@ export const useBox = ({canvasScale, canvasPosition, editTransform, editType, co
   },
     [geometry]
   );
+
 
   return {
     center,

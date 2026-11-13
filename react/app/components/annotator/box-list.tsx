@@ -14,7 +14,6 @@ type RejectFilter = "rejected" | "current"
 
 
 export function BoxList(){
-  // Context hooks
   const { selectedSequence, activeFrame, selectedFrames, holdControl, addAnnotations, updateAnnotations, deleteAnnotations } = useSequence();
   const { setFocusLocation } = useViewer();
   const { 
@@ -24,6 +23,7 @@ export function BoxList(){
   } = useAnnotations();
 
   
+  // Edit panel display
   const [showBoxEdit, setShowBoxEdit] = useState(false);
   
   // List filters
@@ -33,7 +33,9 @@ export function BoxList(){
 
   const latestIndex = useRef<number | null>(null);
 
-  // update shown and selected boxes
+
+
+  // Update shown and selected boxes
   useEffect(() => {
     if (viewFilter === "current"){
       if (selectedSequence?.frames && selectedSequence.frames[activeFrame]){
@@ -72,6 +74,9 @@ export function BoxList(){
 
   }, [viewFilter, sourceFilter, rejectFilter, activeFrame, selectedFrames, selectedSequence]);
 
+
+
+  // Clears box selection when changing filter or frame
   useEffect(() => {
     clearSelected();
   },
@@ -79,6 +84,8 @@ export function BoxList(){
   );
 
   
+
+  // Rejects selected predictions and annotations, deletes permanently if they are already reviewed or rejected
   const handleReject = useCallback(() => {
     const preds = viewFilter === "current"
       ? new Map([[activeFrame, selectedPredictions]])
@@ -115,6 +122,9 @@ export function BoxList(){
     deleteAnnotations
   ]);
 
+
+
+  // Approves predictions and restores rejected annotations
   const handleApprove = useCallback(() => {
     const preds = viewFilter === "current"
       ? new Map([[activeFrame, selectedPredictions]])
@@ -155,7 +165,7 @@ export function BoxList(){
 
 
 
-  // Select
+  // Selects a box and updates references
   const handleSelect = useCallback((source : Annotation | Prediction, focus: boolean, index: number) => {
     if (focus) setFocusLocation({x: source.box_pct.x + source.box_pct.width/2, y: source.box_pct.y + source.box_pct.height/2});
     latestIndex.current = index;
@@ -166,26 +176,30 @@ export function BoxList(){
 
   }, [clickBox, setFocusLocation]);
 
+
+
+  // Clears index for selecting from top with arrow keys on a new frame
   useEffect(() => {
     latestIndex.current = null;
   }, [activeFrame]);
 
 
 
-  // Resets filters
+  // Resets filters when sequence changes
   useEffect(() => {
     setViewFilter("current");
     setSourceFilter("all");
+    setRejectFilter("current");
   }, [selectedSequence?.sequence_id]);
 
-  // Arrow key up and down for moving between boxes
+
+
+  // Keyboard controls for arrow key up and down moving between boxes
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-
       event.preventDefault();
 
-      // Build the list of selectable items based on the active filter
       const items =
         sourceFilter === "annotation"
           ? activeAnnotations
@@ -197,7 +211,6 @@ export function BoxList(){
 
       const direction = event.key === "ArrowUp" ? -1 : 1;
 
-      // Select the first item if nothing is currently selected
       if (latestIndex.current === null) {
         handleSelect(items[0], true, 0);
         return;
@@ -205,7 +218,6 @@ export function BoxList(){
 
       const nextIndex = latestIndex.current + direction;
 
-      // Stay within the list boundaries
       if (nextIndex < 0 || nextIndex >= items.length) return;
 
       handleSelect(items[nextIndex], true, nextIndex);
@@ -216,6 +228,9 @@ export function BoxList(){
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [sourceFilter, activeAnnotations, activePredictions, handleSelect]);
 
+
+
+  // Keyboard controls for approving and rejecting and clearing
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Enter"){
@@ -254,6 +269,7 @@ export function BoxList(){
   }, [selectedPredictions.at(-1), selectedAnnotations.at(-1)]);
 
 
+  
   return (
     <div className="relative h-full shrink-0">
     {showBoxEdit && (

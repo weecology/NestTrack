@@ -11,52 +11,51 @@ import { useViewer } from "./contexts/useViewer";
 
 
 export function Viewer() {
-  // Context hooks
   const { selectedSequence, activeFrame } = useSequence();
-  const { viewerMode, focusLocation } = useViewer();
+  const { focusLocation } = useViewer();
   const { activeAnnotations, activePredictions } = useAnnotations();
 
 
+  // Current frame
   const frame = selectedSequence?.frames ? selectedSequence.frames[activeFrame] : null;
 
   
   // Canvas position and size
   const [canvasScale, setCanvasScale] = useState<number>(1);
   const [canvasPosition, setCanvasPosition] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const container = useRef<HTMLDivElement>(null);
+
 
   // Box manipulations
   const [editTransform, setEditTransform] = useState<{ x: number; y: number } | null>(null);
   const [editType, setEditType] = useState<"resize" | "move" | "add" | "select" | null>(null)
-
   const boxCallbacks = useRef(new Map<string, () => void>());
-  const containerRef = useRef<HTMLDivElement>(null);
+
 
   // Animation state for focusing and resetting
   const [shouldAnimate, setShouldAnimate] = useState(false);
 
+
   // Box transforms and edits
   const box = useBox({
-    canvasScale: canvasScale, 
-    canvasPosition: canvasPosition, 
-    editTransform: editTransform, 
-    editType: editType,
-    container: containerRef
+    canvasScale, 
+    canvasPosition, 
+    editTransform, 
+    editType,
+    container
   });
   
+
   // Canvas handler
   const canvas = useCanvas({
-    boxCallbacks: boxCallbacks,
-    applyTransform: box.applyTransform,
-    setShouldAnimate: setShouldAnimate,
-    canvasScale: canvasScale,
-    setCanvasScale: setCanvasScale,
-    canvasPosition: canvasPosition,
-    setCanvasPosition: setCanvasPosition,
-    editTransform: editTransform,
-    setEditTransform: setEditTransform,
-    editType: editType,
-    setEditType: setEditType,
+    setShouldAnimate,
+    canvasScale, setCanvasScale,
+    canvasPosition, setCanvasPosition,
+    editTransform, setEditTransform,
+    editType, setEditType,
+    boxCallbacks,
     screenToImagePercent: box.screenToPercent,
+    applyTransform: box.applyTransform,
   });
 
 
@@ -72,7 +71,6 @@ export function Viewer() {
   const showUI = imageStatus === true || (imageStatus === false && lastImageLoaded.current);
 
 
-
   // Focuses the canvas to the center based on percentage image coordinates
   useEffect(() => {
     if (!focusLocation) return;
@@ -84,12 +82,14 @@ export function Viewer() {
 
   }, [focusLocation, canvas.focus]);
 
+
+  
   return (
     <div className="flex flex-col flex-1 justify-start gap-1 w-full h-full min-h-32 main-window">
       {frame && imageUrl && imageStatus !== null ?
         <div className="relative w-full h-full min-h-0 overflow-clip">
           <div className="flex w-full h-full min-h-0 object-center object-contain overflow-clip"
-            ref={containerRef}
+            ref={container}
             style={showUI ? canvas.canvasStyle : {}} 
             {...(showUI ? canvas.canvasBind : {})}
           >
