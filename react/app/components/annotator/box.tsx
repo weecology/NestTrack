@@ -61,7 +61,7 @@ export function Box ( { source, boxCallbacks, translateBox, canvasScale, shouldA
       data-box-id={id}
       className="absolute"
       style={{
-        ...translateBox(source.box_pct, selected),
+        ...translateBox(source.box_pct, selected && isAnnotation),
         transition: shouldAnimate ? "0.2s ease-out" : "none",
         borderWidth: borderWidth,
         borderColor: selected ? (borderWidth < 4 ? "rgba(99, 102, 241, 0.8)" : "#6366f1") : 

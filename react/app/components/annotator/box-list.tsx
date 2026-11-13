@@ -87,6 +87,9 @@ export function BoxList(){
 
   // Rejects selected predictions and annotations, deletes permanently if they are already reviewed or rejected
   const handleReject = useCallback(() => {
+    if (latestIndex && latestIndex.current){
+      latestIndex.current -= selectedAnnotations.length + selectedPredictions.length;
+    }
     const preds = viewFilter === "current"
       ? new Map([[activeFrame, selectedPredictions]])
       : groupPreds(selectedPredictions);
@@ -150,7 +153,10 @@ export function BoxList(){
       updateAnnotations(anns, { action: "accepted" });
     }
 
-    if (sourceFilter === "all") setSelectedAnnotations(selectAnns);
+    if (sourceFilter === "all") {
+      setSelectedAnnotations(selectAnns);
+      setSelectedPredictions([]);
+    }
     
   }, [
     viewFilter,
@@ -237,7 +243,7 @@ export function BoxList(){
           event.preventDefault();
           handleApprove();
         }
-      if (event.key === "Delete"){
+      if (event.key === "Delete" || event.key === "Backspace"){
         event.preventDefault();
         handleReject();
       }
@@ -340,23 +346,6 @@ export function BoxList(){
         }
       </div>
 
-      {/* {selectedAnnotations.length > 0 && (
-        <>
-        <div className="bg-[#282830] w-full h-px shrink-0" />
-        <button
-          onClick={() => setShowBoxEdit(prev => !prev)}
-          className={`w-full rounded-md py-2 text-xs font-medium transition-colors ${
-            showBoxEdit
-              ? "bg-[#353540] text-[#f1f1f4]"
-              : "bg-[#282830] text-[#9e9eaf] hover:text-[#f1f1f4]"
-          }`}
-        >
-          {showBoxEdit ? "Hide Editor" : "Edit Selected"}
-        </button>
-        </>
-      )} */}
-
-    
     <div className="bg-[#282830] w-full h-px shrink-0" />
 
       { (sourceFilter === "all" || sourceFilter === "annotation") &&

@@ -190,12 +190,10 @@ export function BoxEdit({ onClose }: BoxEditProps) {
         <label className="label-class">Species</label>
         <select
           className="input-class"
-          value={getValue("species").value}
-          onChange={e =>
-            updateField("species", e.target.value as Annotation["species"])
-          }
+          value={getValue("species").mixed ? "Mixed values" : ""}
+          onChange={e => updateField("species", e.target.value === "" ? null : e.target.value)}
         >
-          <option value="" disabled>
+          <option value="Mixed values" disabled>
             Mixed Values
           </option>
 
@@ -204,6 +202,7 @@ export function BoxEdit({ onClose }: BoxEditProps) {
               {species}
             </option>
           ))}
+          <option value="">None</option>
         </select>
       </div>
 
