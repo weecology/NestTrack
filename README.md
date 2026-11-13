@@ -1,8 +1,10 @@
 # NestTrack
 
+**English** | [Português](README.pt-BR.md)
+
 NestTrack is a CIS4914 Senior Design project advised by Dr. Ethan White.
 
-The project focuses on building or improving a software workflow for reviewing time-series drone imagery used in ecological research. The goal is to help researchers inspect flagged bird/nest candidate locations, annotate cases, manage uncertain labels or notes, and export cleaner labeled data for future analysis or modeling.
+It's a tool for reviewing time-series drone imagery of Everglades bird colonies. An annotator opens one spot, steps through every flight date of the season, sees the model's predicted boxes, and marks what's really a bird or a nest. The goal is cleaner labeled data for the lab's future analysis and modeling.
 
 ## Team
 
@@ -11,20 +13,303 @@ The project focuses on building or improving a software workflow for reviewing t
 - Alvaro Flores
 - Yi Su
 
-## Initial project direction
+## How it fits together
 
-The project is currently expected to focus on a dashboard or annotation workflow for reviewing drone imagery and categorizing possible bird nest locations. Exact scope, data access, and technical stack will be confirmed with Dr. White.
+```
+Browser  ──>  React app (localhost:5173)  ──>  Flask API (localhost:5000)  ──>  Dropbox ("Nest Track" folder)
+```
 
-## Possible technology stack
+- **React app** (`react/`): the annotator UI. Built with React Router, Vite, and Tailwind.
+- **Flask API** (`api/`): lists sequences, serves sequence data, hands out image links, saves annotations.
+- **Dropbox**: holds the sequences and images in a shared folder owned by the NestTrack Dropbox account. The API reaches it after someone clicks **Connect Dropbox** in the app.
 
-- Python
-- JavaScript / TypeScript
-- React or similar frontend framework
-- Flask or FastAPI
-- SQLite or PostgreSQL
-- Pandas
-- Git / GitHub
-- R/Shiny integration if needed
+You run two servers on your machine, the API and the React app, each in its own terminal.
+
+---
+
+## Getting started
+
+Follow these in order the first time. Every command runs from the **repo root** (the `NestTrack` folder that holds `api/` and `react/`) unless a step says otherwise.
+
+Commands are shown for **Windows PowerShell** and **macOS / Linux**. Where they're the same, there's just one.
+
+### Step 1. Install the tools
+
+You need three things. Check whether you already have them first.
+
+| Tool | Version | Check with |
+|---|---|---|
+| Git | any recent | `git --version` |
+| Python | **3.12** (see `.python-version`) | `python --version` |
+| Node.js | **22.22 or newer** | `node --version` |
+
+If something is missing or too old:
+
+- **Git**: https://git-scm.com/downloads
+- **Python 3.12**: https://www.python.org/downloads/. On Windows, tick **"Add python.exe to PATH"** in the installer.
+- **Node.js**: use a version manager so you can switch versions later.
+  - Windows: install [nvm-windows](https://github.com/coreybutler/nvm-windows/releases), then `nvm install 22` and `nvm use 22`.
+  - macOS / Linux: install [nvm](https://github.com/nvm-sh/nvm), then `nvm install 22` and `nvm use 22`.
+
+> React Router needs Node **22.22.0 or newer**. An older Node 22 (like 22.14) prints a warning and the app may not load. Run `nvm install 22` again to get the latest 22.x.
+
+Close and reopen your terminal after installing anything, so it picks up the new `PATH`.
+
+### Step 2. Get the code
+
+```bash
+git clone https://github.com/JolinaJ/NestTrack.git
+cd NestTrack
+```
+
+If you already cloned it, update instead:
+
+```bash
+git checkout main
+git pull
+```
+
+### Step 3. Set up the Python environment (API)
+
+A virtual environment ("venv") keeps this project's Python packages separate from everything else on your machine. We keep it at `api/venv/`, which is gitignored.
+
+**3a. Create the venv.** You only do this once.
+
+Windows PowerShell:
+```powershell
+python -m venv api/venv
+```
+
+macOS / Linux:
+```bash
+python3 -m venv api/venv
+```
+
+**3b. Activate it.** Do this every time you open a new terminal for the API.
+
+Windows PowerShell:
+```powershell
+api\venv\Scripts\Activate.ps1
+```
+
+macOS / Linux:
+```bash
+source api/venv/bin/activate
+```
+
+Your prompt now starts with `(venv)`. That's how you know it's active.
+
+> **Windows: "running scripts is disabled on this system"?** Run this once, then try activating again:
+> ```powershell
+> Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+> ```
+
+**3c. Install the packages.**
+
+```bash
+pip install -r api/requirements.txt
+```
+
+This installs Flask, the Dropbox SDK, pytest, and the libraries the lab-data import uses (rasterio, Pillow). It takes a minute or two the first time.
+
+**3d. Check it worked.**
+
+```bash
+python -c "import flask, dropbox, rasterio; print('ok')"
+```
+
+It should print `ok`.
+
+### Step 4. Create your `api/.env` file
+
+The API reads its settings and secrets from `api/.env`. That file is **gitignored and never committed**, so everyone makes their own from the template.
+
+**4a. Copy the template.**
+
+Windows PowerShell:
+```powershell
+Copy-Item api/.env.example api/.env
+```
+
+macOS / Linux:
+```bash
+cp api/.env.example api/.env
+```
+
+**4b. Fill in the values.** Open `api/.env` in your editor. It looks like this:
+
+```
+DROPBOX_APP_KEY=your_app_key_here
+DROPBOX_APP_SECRET=your_app_secret_here
+DROPBOX_SCOPED_FOLDER=Nest Track
+DROPBOX_REDIRECT_URI=http://localhost:5000/auth/dropbox/callback
+FRONTEND_ORIGIN=http://localhost:5173
+FLASK_SECRET_KEY=change_me
+```
+
+| Key | What to put | Where it comes from |
+|---|---|---|
+| `DROPBOX_APP_KEY` | The Dropbox app's key | Ask Alvaro. He'll send it privately |
+| `DROPBOX_APP_SECRET` | The Dropbox app's secret | Same as above |
+| `FLASK_SECRET_KEY` | A long random string | Generate your own, see 4c |
+| `DROPBOX_SCOPED_FOLDER` | Leave as `Nest Track` | |
+| `DROPBOX_REDIRECT_URI` | Leave as is for local development | |
+| `FRONTEND_ORIGIN` | Leave as is for local development | |
+
+**4c. Generate your `FLASK_SECRET_KEY`.** With the venv active:
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Copy the printed string over `change_me`. Every teammate uses their own. It signs the cookie that protects the Dropbox login, so it just has to be random and private.
+
+> Never paste `api/.env` into Discord, a PR, or an issue. If a secret leaks, tell Alvaro so it can be rotated.
+
+### Step 5. Start the API
+
+In a terminal with the venv active (Step 3b), from the repo root:
+
+```bash
+flask --app api/app.py run --port 5000 --debug
+```
+
+You should see:
+
+```
+ * Running on http://127.0.0.1:5000
+ * Debugger is active!
+```
+
+`--debug` restarts the server whenever you save a Python file. **Leave this terminal open**, since closing it stops the API.
+
+Check it from your browser: open http://localhost:5000/api/dropbox/status. You should see:
+
+```json
+{"account": null, "connected": false}
+```
+
+`connected: false` is expected. You'll connect Dropbox in Step 7.
+
+### Step 6. Start the React app
+
+Open a **second** terminal and go into the `react` folder:
+
+```bash
+cd react
+npm install
+npm run dev
+```
+
+- `npm install` downloads the frontend packages into `react/node_modules/`. Run it the first time, and again whenever `react/package.json` changes.
+- `npm run dev` starts the dev server. You should see:
+
+```
+  ➜  Local:   http://localhost:5173/
+```
+
+Leave this terminal open too.
+
+### Step 7. Open the app and connect Dropbox
+
+1. Go to **http://localhost:5173/annotate**.
+2. The sidebar shows a blue **Connect Dropbox** button. Click it.
+3. A popup opens on Dropbox's sign-in page. Sign in with the **NestTrack Dropbox account** (ask Alvaro for the login). Don't use your personal Dropbox.
+4. Click **Allow**.
+5. The popup closes by itself. The sidebar now shows **NestTrack Project** and the list of sequences under **Sequences/sites**.
+
+You only do this once per machine. The connection survives restarts.
+
+### Step 8. Use it
+
+- Click a sequence in the sidebar, like `6thBridge_2023_10`. The image for its first flight date opens, with the **Timeline** of every date along the bottom.
+- **Change dates**: click a date in the timeline, use the **‹** / **›** buttons at its ends, or press **←** / **→**. **Home** and **End** jump to the first and last date.
+- **Select several dates**: **Shift**-click selects a range, **Ctrl**-click adds or removes one date. The **×** chip at the top of the timeline clears the selection.
+- **Zoom and pan**: scroll or use the **+** / **−** buttons (or **↑** / **↓**) to zoom, and drag to pan. The crosshair button under them recenters the image.
+- **Hide panels**: the **Sequences** and **Timeline** toggles at the top show or hide the sidebar and the timeline.
+- On the timeline, red counts are the model's predicted boxes on that date and pink counts are saved annotations.
+
+That's it. You're running NestTrack.
+
+---
+
+## Everyday use
+
+Once everything's set up, starting work is two terminals:
+
+**Terminal 1, the API** (from the repo root):
+
+Windows PowerShell:
+```powershell
+api\venv\Scripts\Activate.ps1
+flask --app api/app.py run --port 5000 --debug
+```
+
+macOS / Linux:
+```bash
+source api/venv/bin/activate
+flask --app api/app.py run --port 5000 --debug
+```
+
+**Terminal 2, the React app:**
+
+```bash
+cd react
+npm run dev
+```
+
+Then open http://localhost:5173/annotate.
+
+Stop either server with **Ctrl+C** in its terminal.
+
+### After you pull new changes
+
+Other people's changes can add packages. After `git pull`, re-run both installs. They're quick when nothing changed.
+
+```bash
+pip install -r api/requirements.txt      # venv active, from the repo root
+cd react && npm install
+```
+
+Also compare `api/.env.example` with your `api/.env`. If the example gained a new key, add it to yours.
+
+## Running the tests
+
+The API tests are in `tests/`. They fake Dropbox, so they don't need a connection or a `.env`. With the venv active, from the repo root:
+
+```bash
+python -m pytest
+```
+
+You should see every test pass, like `18 passed`.
+
+To check the frontend's TypeScript:
+
+```bash
+cd react
+npm run typecheck
+```
+
+## Troubleshooting
+
+| What you see | Why | Fix |
+|---|---|---|
+| `Node v22.x detected. react-router requires a Node version greater than 22.22.0` | Node is too old | `nvm install 22`, then `nvm use 22`, then reopen the terminal |
+| `Cannot GET /` at localhost:5173 | The dev server didn't finish starting, often right after switching Node versions | Ctrl+C the React terminal and run `npm run dev` again |
+| `ModuleNotFoundError: No module named 'flask'` (or `dropbox`, `rasterio`, `pytest`...) | The venv isn't active, or packages are missing | Activate the venv (Step 3b), then `pip install -r api/requirements.txt` |
+| `KeyError: 'DROPBOX_APP_KEY'` or `KeyError: 'FLASK_SECRET_KEY'` when starting the API | `api/.env` is missing or that key is empty | Do Step 4. Make sure the file is `api/.env`, not `api/.env.txt` |
+| `py` / `python` is not recognized (Windows) | Python isn't on `PATH` | Reinstall Python with "Add python.exe to PATH" ticked, or use the full path, e.g. `$env:LOCALAPPDATA\Programs\Python\Python312\python.exe` |
+| `running scripts is disabled on this system` when activating | PowerShell's execution policy | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
+| Sidebar says **Connect Dropbox to load sequences** | This machine hasn't connected yet, or the connection was revoked | Click **Connect Dropbox** (Step 7) |
+| Clicking **Connect Dropbox** does nothing | The browser blocked the popup | Allow popups for `localhost:5173` and click again |
+| The popup says **Dropbox authorization failed** | Usually a stale or reused login link | Close the popup and click **Connect Dropbox** again |
+| Dropbox shows an "invalid redirect_uri" error | `DROPBOX_REDIRECT_URI` doesn't match what's registered in the Dropbox App Console | Use `http://localhost:5000/auth/dropbox/callback` exactly. The app owner registers new URLs in the App Console under Settings, OAuth 2, Redirect URIs |
+| Sidebar is empty and the browser console shows a CORS error | The React app isn't on `FRONTEND_ORIGIN` | Open the app at exactly `http://localhost:5173`, not `127.0.0.1:5173` |
+| `Address already in use` / port 5000 or 5173 busy | An old server is still running | Ctrl+C it in its terminal. On macOS, AirPlay Receiver uses port 5000: turn it off in System Settings, General, AirDrop & Handoff |
+| Can't delete or recreate `api/venv` on Windows ("access denied") | The API is still running and holding files open | Stop it with Ctrl+C first |
+| `curl` in PowerShell behaves strangely | PowerShell's `curl` is an alias for `Invoke-WebRequest` | Use `curl.exe` instead |
+
+---
 
 ## Sequence ids
 
@@ -37,9 +322,26 @@ We didn't make this up. The lab already numbers these spots. Their old Shiny app
 - `sample_id` is the lab's number for that spot within the site-year.
 - Henry's sample crops don't have a sample id yet, so the crop set's number stands in: the `birds10` crops of 6thBridge become `6thBridge_2023_10`. The file's `source.crop_set` says where it came from.
 
-The id has to match `^[A-Za-z0-9]+_\d{4}_\d+$`. The sequence file is `data/<sequence_id>.json`, and the `sequence_id` inside the file has to match the filename or the API gives a 404.
+The id has to match `^[A-Za-z0-9]+_\d{4}_\d+$` (defined in `api/naming.py`). Each sequence is a folder of that name in the Dropbox `Nest Track` folder, and its data is `<sequence_id>/sequence.json`. The `sequence_id` inside the file has to match the folder name or the API gives a 404.
 
 Each sequence file has a `source` block saying where it came from: the lab's sample row for a real spot, or the crop set and folder for Henry's crops. It leaves out `known_nest` and `num_obs` on purpose. Those say whether the spot is a nest or a control, which is the question we're asking the annotator, and the API sends the whole file to the browser. The answer key goes somewhere the API never serves.
+
+## Dropbox layout
+
+```
+Nest Track/                     # DROPBOX_SCOPED_FOLDER
+├── 6thBridge_2023_10/          # one folder per sequence id
+│   ├── sequence.json           # frames, flight dates, model boxes
+│   └── crops/                  # one JPEG per flight date
+│       └── 6thBridge_02_17_2023__same_area.jpg
+├── 6thBridge_2023_30/
+│   └── ...
+└── _raw/                       # raw lab data; folders starting with _ are ignored by the API
+```
+
+The API never sends images through Flask. `/crops/<sequence_id>/<file>.jpg` redirects the browser to a temporary Dropbox download link (valid about 4 hours), and the browser downloads the image straight from Dropbox.
+
+`data/` in the repo holds older local copies of sequence files and an example save. The API reads sequences from Dropbox, not from `data/`.
 
 ## Saved annotations
 
@@ -48,7 +350,7 @@ What the annotator saves is kept apart from what they start with. `GET /api/sequ
 - `POST /api/sequences/<id>/annotations` takes one save and writes it to `annotations/<id>/<utc timestamp>.json`. Every post makes a new file, so two people doing the same spot never overwrite each other. A save that doesn't fit the shape below gets a 400 with an `error` saying what's wrong.
 - `GET /api/sequences/<id>/annotations` sends back the newest of those files, or a 204 with no body when nobody has saved one yet.
 
-`annotations/` is gitignored, since it's real output, not code. `data/examples/6thBridge_2023_10.annotation.json` is a complete example of a save.
+Saves currently go to the `annotations/` folder at the repo root **on the machine running the API**, not to Dropbox. `annotations/` is gitignored, since it's real output, not code. `data/examples/6thBridge_2023_10.annotation.json` is a complete example of a save.
 
 A save looks like this:
 
@@ -92,7 +394,7 @@ A save looks like this:
   - `track_id` ties the same bird or nest together across dates. Boxes with the same `track_id` are the same thing. `null` means not linked.
   - `note` is free text and can be empty.
 
-Check it, from the repo root with the API running:
+Check it, from the repo root with the API running and Dropbox connected (on Windows, use `curl.exe`):
 
 ```
 curl -i -X POST -H "Content-Type: application/json" --data @data/examples/6thBridge_2023_10.annotation.json http://127.0.0.1:5000/api/sequences/6thBridge_2023_10/annotations
@@ -101,18 +403,25 @@ curl -i http://127.0.0.1:5000/api/sequences/6thBridge_2023_10/annotations
 
 The first gives a 201 and the name of the new file. The second gives that file back. Open `6thBridge_2023_10` in the app and the saved boxes show up on Feb 22 and Mar 1.
 
-## Lab data
+## Adding lab data
+
+You only need this to add **new** sequences. Everyday annotating doesn't.
 
 The real images come from Henry's Dropbox folder `Nest_track_CIS4301`, one folder per site. Each site folder has `birds10/geotiffs/` and `birds30/geotiffs/` with one GeoTIFF per flight date, and next to each a `birds10_predicts/` or `birds30_predicts/` folder with one CSV of the model's boxes per date plus a `summary.csv`. Students can't get UF Dropbox, so there's a copy on Jolina's UF OneDrive, and the link is in the team Discord.
 
-Unzip a site into `lab_data/`. Install what the API and the import need, once per venv, with `pip install -r api/requirements.txt`. Then from the repo root:
+1. Download a site and unzip it into `lab_data/` at the repo root, so you have e.g. `lab_data/6thbridge/birds10/geotiffs/`.
+2. Make sure your API has connected to Dropbox at least once (Step 7). The import uses the same connection.
+3. With the venv active, from the repo root, run one crop set at a time:
 
-```
-python scripts/import_crops.py lab_data/6thbridge birds10
-```
+   ```bash
+   python scripts/import_crops.py lab_data/6thbridge birds10
+   python scripts/import_crops.py lab_data/6thbridge birds30
+   ```
 
-That writes one JPEG per date into `crops/<sequence_id>/` and one sequence file into `data/`. The API serves the JPEGs at `/crops/<sequence_id>/<file>.jpg`. `lab_data/` and `crops/` are gitignored, so the lab's files never get committed. Only the sequence file does.
+Each run converts the GeoTIFFs to JPEGs, uploads them to `<sequence_id>/crops/` in the Dropbox `Nest Track` folder, and uploads `<sequence_id>/sequence.json`. It checks the result against the lab's `summary.csv` first and refuses to upload a sequence the API or the app would trip over. Refresh the app and the new sequence appears in the sidebar.
+
+`lab_data/` is gitignored, so the lab's files never get committed.
 
 ## Status
 
-Initial setup in progress.
+In active development. Browsing sequences, the timeline, Dropbox storage, and the annotation save and load API work. The annotation editor and hosting are next.
