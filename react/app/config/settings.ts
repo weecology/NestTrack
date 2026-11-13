@@ -5,3 +5,5 @@ export const CANVAS_ZOOM = {
 } as const;
 
 export const CANVAS_EDIT_THRESHOLD = 1.3;
+
+export const SPECIES = ["Eagle", "Egret"];

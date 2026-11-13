@@ -8,10 +8,11 @@ interface BoxButtonProps {
   index: number;
   handleReject: () => void;
   handleApprove: () => void;
+  setShowBoxEdit: React.Dispatch<React.SetStateAction<boolean>>;
 };
 
 
-export function BoxButton({ source, activeButtonRef, select, index, handleApprove, handleReject}: BoxButtonProps){
+export function BoxButton({ source, activeButtonRef, select, index, handleApprove, handleReject, setShowBoxEdit}: BoxButtonProps){
   const { selectedPredictionSet, selectedAnnotationSet, clickLatest, selectedAnnotations, selectedPredictions } = useAnnotations();
 
   const isAnnotation = source.type === "annotation";
@@ -21,7 +22,7 @@ export function BoxButton({ source, activeButtonRef, select, index, handleApprov
 
 
   const id = isAnnotation ? source.annotation_id : source.prediction_id;
-  const infoText = isAnnotation ? (source.label ? source.label + " | " : "") + (source.note ? source.note + " | " : "") + source.action : 
+  const infoText = isAnnotation ? (source.track_id ? source.track_id + " | " : "") + (source.label ? source.label : "") + (source.species ? " | " + source.species : "") : 
     (source.label ? source.label + " | " : "") + (source.species ? source.species + " | " : "") + source.score.toFixed(2) + (source.action ? " | " + source.action : "");
 
 
@@ -59,7 +60,7 @@ export function BoxButton({ source, activeButtonRef, select, index, handleApprov
 
           {isAnnotation && source.action !== "rejected" &&
           <button
-          onClick={() => {}}
+          onClick={(e) => {e.stopPropagation(); setShowBoxEdit(prev => !prev);}}
           className="flex items-center bg-[rgba(245,158,11,0.12)] hover:bg-[rgba(245,158,11,0.2)] px-1.5 py-0.5 rounded-sm transition-colors"
           >
             <p className="font-['Inter:Semi_Bold'] font-semibold text-[#f59e0b] text-[10px] whitespace-nowrap">

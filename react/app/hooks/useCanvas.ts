@@ -5,7 +5,7 @@ import { useAnnotations } from "~/components/annotator/contexts/useAnnotations";
 import { useSequence } from "~/components/annotator/contexts/useSequence";
 import { useViewer } from "~/components/annotator/contexts/useViewer";
 
-import { CANVAS_ZOOM } from "~/config/canvas";
+import { CANVAS_ZOOM } from "~/config/settings";
 import { newAnnId } from "~/services/annIds";
 
 import { clampBox, intersects } from "~/services/canvasGeometry";
@@ -81,7 +81,7 @@ export const useCanvas = ({
 
   const { viewerMode, setViewerMode } = useViewer();
 
-  const { selectedAnnotations, selectedPredictions, setSelectedAnnotations, setSelectedPredictions } = useAnnotations();
+  const { selectedAnnotations, selectedPredictions, setSelectedAnnotations, setSelectedPredictions, activeAnnotations, activePredictions } = useAnnotations();
 
   const { minScale, maxScale, zoomSensitivity } = CANVAS_ZOOM;
 
@@ -357,6 +357,7 @@ export const useCanvas = ({
         type: "annotation",
         annotation_id: newAnnId(selectedSequence, activeFrame),
         track_id: null,
+        species: null,
         from_prediction: null,
         action: "accepted",
         label: "bird",
@@ -432,11 +433,11 @@ export const useCanvas = ({
 
       const frame = selectedSequence.frames[activeFrame];
 
-      const annotations = frame.annotations.filter(
+      const annotations = activeAnnotations.filter(
         ann => intersects(ann.box_pct, selectionBox)
       );
 
-      const predictions = frame.predictions.filter(
+      const predictions = activePredictions.filter(
         pred => intersects(pred.box_pct, selectionBox)
       );
 

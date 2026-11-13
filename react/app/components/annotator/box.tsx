@@ -2,7 +2,7 @@ import type { Annotation, Prediction } from "~/types/sequence";
 import { useSequence } from "./contexts/useSequence";
 import { useAnnotations } from "./contexts/useAnnotations";
 import { useViewer } from "./contexts/useViewer";
-import { CANVAS_EDIT_THRESHOLD } from "~/config/canvas";
+import { CANVAS_EDIT_THRESHOLD } from "~/config/settings";
 import { useCallback } from "react";
 
 interface BoxProps {

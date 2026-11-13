@@ -85,7 +85,7 @@ export function Viewer() {
   }, [focusLocation, canvas.focus]);
 
   return (
-    <div className="flex flex-col flex-1 justify-start gap-1 w-full h-full min-h-0 main-window">
+    <div className="flex flex-col flex-1 justify-start gap-1 w-full h-full min-h-32 main-window">
       {frame && imageUrl && imageStatus !== null ?
         <div className="relative w-full h-full min-h-0 overflow-clip">
           <div className="flex w-full h-full min-h-0 object-center object-contain overflow-clip"

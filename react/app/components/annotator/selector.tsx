@@ -113,7 +113,7 @@ export function Selector() {
   }, [dropbox.connected]);
 
   return (
-    <div className="flex flex-col items-start gap-x-4 gap-y-2 bg-[#141418] p-4 border-[#282830] border-r border-solid w-50 h-full overflow-y-auto shrink-0">
+    <div className="flex flex-col items-start gap-x-4 gap-y-2 bg-[#141418] p-4 border-[#282830] border-r border-solid w-50 h-full overflow-y-auto shrink-0 scrollbar-none">
       <DropboxConnect {...dropbox} />
       <p className="my-2 font-['Inter:Bold'] font-bold text-[#626272] text-[11px] uppercase whitespace-nowrap">
         Sequences/sites

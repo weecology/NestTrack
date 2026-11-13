@@ -18,13 +18,20 @@ export function Annotator() {
   const [showTimeline, setShowTimeline] = useState(true);
 
 
-
   // Keyboard controls for flipping through frames
   const frameCount = selectedSequence?.frames.length ?? 0;
   useEffect(() => {
     if (frameCount === 0) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
+      if (
+        target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.isContentEditable
+      ) return;
+
+
       if (event.key === "ArrowLeft") {
         setActiveFrame((i) => Math.max(0, i - 1));
       }

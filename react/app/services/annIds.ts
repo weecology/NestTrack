@@ -45,6 +45,7 @@ export const predToAnn = (predictions: Prediction[], action: string, sequence: S
       type: "annotation",
       annotation_id: newId,
       track_id: null,
+      species: pred.species,
       from_prediction: pred.prediction_id,
       action: action,
       label: "bird",

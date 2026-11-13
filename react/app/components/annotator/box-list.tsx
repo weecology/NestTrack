@@ -5,6 +5,7 @@ import { useAnnotations } from "./contexts/useAnnotations";
 import { BoxButton } from "./box-button";
 import { useViewer } from "./contexts/useViewer";
 import { groupAnns, groupPreds, predToAnn } from "~/services/annIds";
+import { BoxEdit } from "./box-edit";
 
 
 type ViewFilter = "current" | "selected"
@@ -17,13 +18,13 @@ export function BoxList(){
   const { selectedSequence, activeFrame, selectedFrames, holdControl, addAnnotations, updateAnnotations, deleteAnnotations } = useSequence();
   const { setFocusLocation } = useViewer();
   const { 
-    activeAnnotations, setActiveAnnotations, selectedAnnotations,
-    activePredictions, setActivePredictions, selectedPredictions, 
+    activeAnnotations, setActiveAnnotations, selectedAnnotations, setSelectedAnnotations,
+    activePredictions, setActivePredictions, selectedPredictions, setSelectedPredictions,
     clickLatest, clearSelected, clickBox
   } = useAnnotations();
 
   
-
+  const [showBoxEdit, setShowBoxEdit] = useState(false);
   
   // List filters
   const [viewFilter, setViewFilter] = useState<ViewFilter>("current");
@@ -120,12 +121,13 @@ export function BoxList(){
       : groupPreds(selectedPredictions);
 
     const newAnns = new Map<number, Annotation[]>();
+    const selectAnns = [];
 
     for (const [frame, predictions] of preds) {
-      newAnns.set(
-        frame,
-        predToAnn(predictions, "accepted", selectedSequence, frame)
-      );
+      const newAnn = predToAnn(predictions, "accepted", selectedSequence, frame);
+
+      newAnns.set(frame, newAnn);
+      selectAnns.push(...newAnn);
     }
 
     addAnnotations(newAnns);
@@ -137,6 +139,9 @@ export function BoxList(){
 
       updateAnnotations(anns, { action: "accepted" });
     }
+
+    if (sourceFilter === "all") setSelectedAnnotations(selectAnns);
+    
   }, [
     viewFilter,
     activeFrame,
@@ -250,10 +255,13 @@ export function BoxList(){
 
 
   return (
-    <div
-      className="flex flex-col items-start gap-4 bg-[#141418] p-4 border-[#282830] border-l border-solid w-70 h-full overflow-y-scroll shrink-0 scrollbar-none"
-    >
-
+    <div className="relative h-full shrink-0">
+    {showBoxEdit && (
+      <div className="absolute right-full top-15 mr-4 z-50 w-64">
+        <BoxEdit onClose={() => setShowBoxEdit(false)} />
+      </div>
+    )}
+    <div className="flex flex-col items-start gap-4 bg-[#141418] p-4 border-[#282830] border-l border-solid w-70 h-full overflow-y-scroll shrink-0 scrollbar-none">
       <div className="flex flex-col gap-2.5 w-full shrink-0">
         <p className="font-['Inter:Bold'] font-bold text-[#626272] text-[11px] uppercase">
           FILTER
@@ -316,8 +324,24 @@ export function BoxList(){
         }
       </div>
 
-      <div className="bg-[#282830] w-full h-px shrink-0" />
+      {/* {selectedAnnotations.length > 0 && (
+        <>
+        <div className="bg-[#282830] w-full h-px shrink-0" />
+        <button
+          onClick={() => setShowBoxEdit(prev => !prev)}
+          className={`w-full rounded-md py-2 text-xs font-medium transition-colors ${
+            showBoxEdit
+              ? "bg-[#353540] text-[#f1f1f4]"
+              : "bg-[#282830] text-[#9e9eaf] hover:text-[#f1f1f4]"
+          }`}
+        >
+          {showBoxEdit ? "Hide Editor" : "Edit Selected"}
+        </button>
+        </>
+      )} */}
 
+    
+    <div className="bg-[#282830] w-full h-px shrink-0" />
 
       { (sourceFilter === "all" || sourceFilter === "annotation") &&
       <div className="flex flex-col items-start gap-2.5 w-full shrink-0">
@@ -331,7 +355,16 @@ export function BoxList(){
             </p>
           )}
           {activeAnnotations.map((ann, i) => (
-            <BoxButton key={i} source={ann} activeButtonRef={activeButtonRef} select={handleSelect} index={i} handleApprove={handleApprove} handleReject={handleReject}/>
+            <BoxButton 
+              key={i} 
+              source={ann} 
+              activeButtonRef={activeButtonRef} 
+              select={handleSelect} 
+              index={i} 
+              handleApprove={handleApprove} 
+              handleReject={handleReject} 
+              setShowBoxEdit={setShowBoxEdit}
+            />
           ))
         }
         </div>
@@ -354,11 +387,21 @@ export function BoxList(){
             </p>
           )}
           {activePredictions.map((pred, i) => (
-            <BoxButton key={i} source={pred} activeButtonRef={activeButtonRef} select={handleSelect} index={i} handleApprove={handleApprove} handleReject={handleReject}/>
+            <BoxButton 
+              key={i} 
+              source={pred} 
+              activeButtonRef={activeButtonRef} 
+              select={handleSelect} 
+              index={i} 
+              handleApprove={handleApprove} 
+              handleReject={handleReject} 
+              setShowBoxEdit={setShowBoxEdit}
+            />
           ))}
         </div>
       </div>
       }
+    </div>
     </div>
   );
 }
