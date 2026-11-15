@@ -10,6 +10,11 @@ interface ViewerContextType {
   viewerMode: ViewerMode;
   setViewerMode: React.Dispatch<React.SetStateAction<ViewerMode>>;
 
+  // Whether the model's boxes are on screen. On by default; a save records it
+  // as session.pre_labels_shown.
+  showPredictions: boolean;
+  setShowPredictions: React.Dispatch<React.SetStateAction<boolean>>;
+
 }
 
 const ViewerContext = createContext<ViewerContextType | null>(null);
@@ -18,6 +23,7 @@ const ViewerContext = createContext<ViewerContextType | null>(null);
 export function ViewerProvider({children}: {children: ReactNode}){
   const [focusLocation, setFocusLocation] = useState<{x: number; y: number} | null>(null);
   const [viewerMode, setViewerMode] = useState<ViewerMode>("edit");
+  const [showPredictions, setShowPredictions] = useState(true);
 
 
 
@@ -40,6 +46,7 @@ export function ViewerProvider({children}: {children: ReactNode}){
     <ViewerContext.Provider value={{
       focusLocation, setFocusLocation,
       viewerMode, setViewerMode,
+      showPredictions, setShowPredictions,
     }}>
       {children}
     </ViewerContext.Provider>

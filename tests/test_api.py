@@ -132,3 +132,89 @@ def test_crop_case_sensitive(client, monkeypatch):
 
     assert response.status_code == 404
     lookup.assert_called_once_with("Joule_2026_7/crops/Bird_1.jpg")
+
+
+SEQUENCE = {
+    "sequence_id": "Joule_2026_7",
+    "frames": [{"frame_index": 0, "predictions": [{"prediction_id": "pred-0-0"}]}],
+}
+
+SAVE = {
+    "schema_version": "0.2.0",
+    "sequence_id": "Joule_2026_7",
+    "session": {
+        "opened_at": "2026-11-15T19:00:00Z",
+        "submitted_at": "2026-11-15T19:04:00Z",
+        "pre_labels_shown": False,
+    },
+    "frames": [
+        {
+            "frame_index": 0,
+            "annotations": [
+                {
+                    "annotation_id": "ann-0-0",
+                    "track_id": None,
+                    "from_prediction": "pred-0-0",
+                    "action": "accepted",
+                    "label": "bird",
+                    "species": "Wood Stork",
+                    "box_pct": {"x": 10, "y": 10, "width": 5, "height": 5},
+                    "note": "",
+                }
+            ],
+        }
+    ],
+}
+
+
+def test_save_goes_to_dropbox(client, monkeypatch):
+    monkeypatch.setattr(api_app, "file_exists", Mock(return_value=True))
+    monkeypatch.setattr(api_app, "read_json", Mock(return_value=SEQUENCE))
+    write_json = Mock()
+    monkeypatch.setattr(api_app, "write_json", write_json)
+
+    response = client.post("/api/sequences/Joule_2026_7/annotations", json=SAVE)
+
+    assert response.status_code == 201
+    name = response.json["saved"]
+    assert api_app.SAVE_FILE.fullmatch(name)
+    write_json.assert_called_once_with(f"Joule_2026_7/annotations/{name}", SAVE)
+
+
+def test_bad_save_writes_nothing(client, monkeypatch):
+    monkeypatch.setattr(api_app, "file_exists", Mock(return_value=True))
+    monkeypatch.setattr(api_app, "read_json", Mock(return_value=SEQUENCE))
+    write_json = Mock()
+    monkeypatch.setattr(api_app, "write_json", write_json)
+
+    response = client.post("/api/sequences/Joule_2026_7/annotations", json={**SAVE, "frames": None})
+
+    assert response.status_code == 400
+    write_json.assert_not_called()
+
+
+def test_load_newest_save(client, monkeypatch):
+    files = {
+        "Joule_2026_7/sequence.json": SEQUENCE,
+        "Joule_2026_7/annotations/20261115T190000000000Z.json": {"which": "older"},
+        "Joule_2026_7/annotations/20261115T190400000000Z.json": {"which": "newest"},
+    }
+    monkeypatch.setattr(api_app, "read_json", lambda path: files[path])
+    names = ["20261115T190400000000Z.json", "notes.txt", "20261115T190000000000Z.json"]
+    list_files = Mock(return_value=names)
+    monkeypatch.setattr(api_app, "list_files", list_files)
+
+    response = client.get("/api/sequences/Joule_2026_7/annotations")
+
+    assert response.status_code == 200
+    assert response.json == {"which": "newest"}
+    list_files.assert_called_once_with("Joule_2026_7/annotations")
+
+
+def test_load_with_no_saves(client, monkeypatch):
+    monkeypatch.setattr(api_app, "read_json", Mock(return_value=SEQUENCE))
+    monkeypatch.setattr(api_app, "list_files", Mock(return_value=[]))
+
+    response = client.get("/api/sequences/Joule_2026_7/annotations")
+
+    assert response.status_code == 204

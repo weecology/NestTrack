@@ -5,12 +5,14 @@ import { Viewer } from "./viewer";
 import { Timeline } from "./timeline";
 import { BoxList } from "./box-list";
 import { useViewer } from "./contexts/useViewer";
+import { SaveButton } from "./save-button";
 
 
 
 export function Annotator() {
   // Current state of the entire sequence, including annotations and predictions
   const { selectedSequence, setActiveFrame, setSelectedFrames } = useSequence();
+  const { showPredictions, setShowPredictions } = useViewer();
 
 
 
@@ -72,7 +74,9 @@ export function Annotator() {
           <div className="flex flex-row gap-1.5">
             <PanelToggle label="Sequences" shown={showSequences} onClick={() => setShowSequences((shown) => !shown)} />
             <PanelToggle label="Timeline" shown={showTimeline} onClick={() => setShowTimeline((shown) => !shown)} />
+            <PanelToggle label="Model boxes" shown={showPredictions} onClick={() => setShowPredictions((shown) => !shown)} />
           </div>
+          <SaveButton/>
         </div>
         {selectedSequence ?
         <>

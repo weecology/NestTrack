@@ -15,7 +15,7 @@ type RejectFilter = "rejected" | "current"
 
 export function BoxList(){
   const { selectedSequence, activeFrame, selectedFrames, holdControl, addAnnotations, updateAnnotations, deleteAnnotations } = useSequence();
-  const { setFocusLocation } = useViewer();
+  const { setFocusLocation, showPredictions } = useViewer();
   const { 
     activeAnnotations, setActiveAnnotations, selectedAnnotations, setSelectedAnnotations,
     activePredictions, setActivePredictions, selectedPredictions, setSelectedPredictions,
@@ -379,10 +379,10 @@ export function BoxList(){
     }
 
 
-      {sourceFilter === "all" && <div className="bg-[#282830] w-full h-px shrink-0" />}
+      {sourceFilter === "all" && showPredictions && <div className="bg-[#282830] w-full h-px shrink-0" />}
 
 
-      {(sourceFilter === "all" || sourceFilter === "prediction") &&
+      {showPredictions && (sourceFilter === "all" || sourceFilter === "prediction") &&
       <div className="flex flex-col items-start gap-2.5 w-full shrink-0">
         <p className="font-['Inter:Bold'] font-bold text-[#626272] text-[11px] uppercase whitespace-nowrap">
           Predictions

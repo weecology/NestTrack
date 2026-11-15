@@ -1,6 +1,6 @@
 // What one save holds. The API checks this shape on POST and writes it as-is
-// to annotations/<sequence_id>/<timestamp>.json. See "Saved annotations" in
-// the README.
+// to Dropbox at <sequence_id>/annotations/<timestamp>.json. See "Saved
+// annotations" in the README.
 
 export type Label = "bird" | "nest";
 
@@ -24,6 +24,8 @@ export interface SavedBox {
   from_prediction: string | null;
   action: Action;
   label: Label;
+  // One of SPECIES in config/settings.ts, or null when not set.
+  species?: string | null;
   box_pct: BoxPct;
   note: string;
 }
