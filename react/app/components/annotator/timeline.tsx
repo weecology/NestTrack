@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Frame } from "~/types/sequence";
+import { useSequence } from "./contexts/useSequence";
 
 interface TimelineProps {
   frames : Frame[];
@@ -9,18 +10,24 @@ interface TimelineProps {
   onActiveFrame : (index : (i : number) => number) => void;
 }
 
-export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, onActiveFrame} : TimelineProps){
+export function Timeline(){
+  // Context hooks
+  const { 
+    selectedSequence, 
+    holdControl, holdShift, 
+    activeFrame, setActiveFrame, 
+    selectedFrames, setSelectedFrames,
+  } = useSequence();
+
+
+  const frames = selectedSequence?.frames ? selectedSequence.frames : [];
+
   // UI hovering tracking
   const [hoveredBar, setHoveredBar] = useState<number | null>(null)
-  const [hoveredSelector, setHoveredSelector] = useState(false);
 
-  // Keyboard tracking
-  const holdControl = useRef(false);
-  const holdShift = useRef(false);
-
-
+  // Switches between consecutive frames
   const incrementFrame = (increment: number) => {
-    onActiveFrame((i : number) => {
+    setActiveFrame((i : number) => {
       const nextIndex = i + increment;
 
       if (nextIndex < 0 || nextIndex >= frames.length) {
@@ -33,12 +40,14 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
 
 
   // Selection of dates tracking
-  const [selectedString, setSelectedString] = useState("");
-
   const selectedFramesSet = useMemo(() => new Set(selectedFrames), [selectedFrames]);
 
-  const clickFrame = (index : number) => {
 
+  // Setting clicked frame as active, also checks if Ctrl and/or Shift is held for selection logic
+  // Holding Ctrl lets you select individual dates
+  // Holding Shift selects the range from your current active frame to the clicked frame
+  // Holding Shift+Ctrl selects the range while keeping your existing selections
+  const clickFrame = (index : number) => {
     if (holdControl.current){
       if (holdShift.current){
         if (!selectedFramesSet.has(index)){
@@ -46,35 +55,34 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
           const length = Math.abs(activeFrame - index) + 1;
           const filtered = Array.from({ length }, (_, i) => i + start).filter(((i : number) => !selectedFramesSet.has(i)));
           const sorted = [...filtered, ...selectedFrames].sort((a, b) => frames[a].flight_date.getTime() - frames[b].flight_date.getTime());
-          onSelectFrames(sorted);
+          setSelectedFrames(sorted);
         }
       }
       else {
         if (selectedFramesSet.has(index)) {
-          onSelectFrames(selectedFrames.filter((i : number) => i !== index));
+          setSelectedFrames(selectedFrames.filter((i : number) => i !== index));
         }
         else {
           const sorted = [index, ...selectedFrames].sort((a, b) => frames[a].flight_date.getTime() - frames[b].flight_date.getTime());
-          onSelectFrames(sorted);
+          setSelectedFrames(sorted);
         }
       }
     }
     else if (holdShift.current){
-      if (index === activeFrame) onSelectFrames([activeFrame]);
+      if (index === activeFrame) setSelectedFrames([activeFrame]);
       else {
         const start = index < activeFrame ? index : activeFrame;
         const length = Math.abs(activeFrame - index) + 1;
-        onSelectFrames(Array.from({ length }, (_, i) => i + start));
+        setSelectedFrames(Array.from({ length }, (_, i) => i + start));
       }
     }
-    
-
-    onActiveFrame(() => index);
+    setActiveFrame(() => index);
   };
 
 
 
   // Selection of dates to string
+  const [selectedString, setSelectedString] = useState("");
   function formatDateRange(){
     if (selectedFrames.length === 0) return "";
 
@@ -96,7 +104,6 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
 
   // Active shown date tracking (auto scroll towards active date)
   const activeButtonRef = useRef<(HTMLButtonElement | null)>(null);
-
   useEffect(() => {
     if (activeButtonRef && activeButtonRef.current) {
       activeButtonRef.current.scrollIntoView({
@@ -109,43 +116,8 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
 
 
 
-  // Keyboard event handlers. Stepping through dates with the arrow keys is
-  // handled by the page (routes/annotate.tsx), so it keeps working when the
-  // timeline is hidden. This only tracks the modifier keys for selection.
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Control"){
-        holdControl.current = true;
-      }
-
-      if (event.key === "Shift"){
-        holdShift.current = true;
-      }
-    };
-
-    const handleKeyUp = (event : KeyboardEvent) => {
-      if (event.key === "Control"){
-        holdControl.current = false;
-      }
-
-      if (event.key === "Shift"){
-        holdShift.current = false;
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("keyup", handleKeyUp)
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("keyup", handleKeyUp);
-    };
-  }, []);
-
-
-
   return (
-      <div className="flex flex-col justify-between gap-1 p-2.5 w-full min-w-0 h-32 shrink-0 main-window">
+      <div className="flex flex-col justify-between gap-1 p-2.5 w-full min-w-0 h-32 shrink-0 main-window" onClick={() => {if (setSelectedFrames.length > 0) setSelectedFrames([]);}}>
         <div className="flex justify-between items-center pb-1 min-w-0 h-5 overflow-x-clip">
           <p className="w-0 min-w-0 font-['Inter:Bold'] font-bold text-[#626272] text-[11px] uppercase">
             Timeline
@@ -165,12 +137,10 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
             </div>
             { selectedFrames.length > 0 &&
             <button
-              onClick={() => onSelectFrames([])}
+              onClick={() => setSelectedFrames([])}
               className={`flex items-center gap-1 bg-[#282830] hover:bg-[#32323e] px-2 py-0.75 rounded-[5px] transition-colors shrink-0
                 ${selectedFrames.length > 0 ? "visible" : "invisible pointer-events-none"}`
               }
-              onMouseEnter={() => {setHoveredSelector(true);}}
-              onMouseLeave={() => {setHoveredSelector(false);}}
             >
               <p className="font-['Inter:Medium'] font-medium text-[#9e9eaf] text-[11px] whitespace-nowrap">
                 {selectedString}
@@ -178,7 +148,7 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
               <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
                 <path
                   d="M2.5 2.5l5 5M7.5 2.5l-5 5"
-                  stroke={hoveredSelector ? "#f1f1f4" :"#626272"}
+                  stroke="#626272"
                   strokeWidth="1.4"
                   strokeLinecap="round"
                 />
@@ -213,9 +183,8 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
           >
             {frames ? 
               (frames.map((frame : Frame, index : number) => {
-              const predictionCount = frame.predictions ? frame.predictions.length : 0;
-              // Rejected boxes aren't drawn, so they don't count either.
-              const annotationCount = frame.annotations ? frame.annotations.filter((a) => a.action !== "rejected").length : 0;
+              const predictionCount = frame.predictions.filter((p) => p.action !== "reviewed").length;
+              const annotationCount = frame.annotations.filter((a) => a.action !== "rejected").length;
               const total = predictionCount + annotationCount;
               const isSelected = selectedFramesSet.has(index);
               const isActive = index === activeFrame;
@@ -224,7 +193,7 @@ export function Timeline({frames, selectedFrames, activeFrame, onSelectFrames, o
                 <button
                   key={index}
                   className="flex flex-col justify-center items-center gap-2 min-w-12 h-full cursor-pointer shrink-0"
-                  onClick={() => {clickFrame(index);}}
+                  onClick={(e) => {e.stopPropagation(); clickFrame(index);}}
                   onMouseDown={(event) => event.preventDefault()}
                   onMouseEnter={() => setHoveredBar(index)}
                   onMouseLeave={() => setHoveredBar(null)}

@@ -5,12 +5,31 @@ import { loadAnnotations, withSavedAnnotations } from "~/services/annotations";
 import { API_URL } from "~/config/api";
 import { useDropboxStatus } from "~/hooks/useDropboxStatus";
 import { DropboxConnect } from "./dropbox-connect";
+import { useSequence } from "./contexts/useSequence";
+import { useAnnotations } from "./contexts/useAnnotations";
 
-interface SelectorProps {
-  onSelectSequence: (sequence: Sequence) => void;
+
+function useSelectSequence() {
+  const { setSelectedSequence, setActiveFrame, setSelectedFrames } = useSequence();
+  const { setActiveAnnotations, setActivePredictions } = useAnnotations();
+
+  return (sequence: Sequence | null) => {
+    setSelectedSequence(sequence);
+
+    setActiveFrame(0);
+    setSelectedFrames([]);
+
+    const firstFrame = sequence?.frames[0];
+
+    setActiveAnnotations(firstFrame?.annotations ?? []);
+    setActivePredictions(firstFrame?.predictions ?? []);
+  };
 }
 
-export function Selector({ onSelectSequence }: SelectorProps) {
+export function Selector() {
+  const onSelectSequence = useSelectSequence();
+
+
   const [sequenceList, setSequenceList] = useState<string[]>([]);
   const dropbox = useDropboxStatus();
 
@@ -57,6 +76,8 @@ export function Selector({ onSelectSequence }: SelectorProps) {
       const unsortedFrames = data.frames || [];      
       const sortedFrames = unsortedFrames.map((frame: any) => (
         {
+        annotations: [],
+        predictions: [],
         ...frame,
         flight_date: new Date(frame.flight_date),
         // flight_date is a plain date like 2023-02-17, which JS reads as midnight
@@ -91,8 +112,10 @@ export function Selector({ onSelectSequence }: SelectorProps) {
     }
   }, [dropbox.connected]);
 
+
+  
   return (
-    <div className="flex flex-col items-start gap-x-4 gap-y-2 bg-[#141418] p-4 border-[#282830] border-r border-solid w-50 h-full overflow-y-auto shrink-0">
+    <div className="flex flex-col items-start gap-x-4 gap-y-2 bg-[#141418] p-4 border-[#282830] border-r border-solid w-50 h-full overflow-y-auto shrink-0 scrollbar-none">
       <DropboxConnect {...dropbox} />
       <p className="my-2 font-['Inter:Bold'] font-bold text-[#626272] text-[11px] uppercase whitespace-nowrap">
         Sequences/sites
@@ -105,7 +128,7 @@ export function Selector({ onSelectSequence }: SelectorProps) {
           <button
             key={String(seq)}
             onClick={() => fetchSequence(String(seq))}
-            className="flex justify-between items-center bg-[#1c1c22] hover:bg-[#26262e] px-3 py-2 border border-[#282830] border-solid rounded-md w-full transition-colors shrink-0"
+            className="flex justify-between items-center px-3 py-2 w-full transition-colors large-select-button shrink-0"
           >
             <p className="font-['Inter:Medium'] font-medium text-[#f1f1f4] text-[13px] whitespace-nowrap">
               {String(seq)}

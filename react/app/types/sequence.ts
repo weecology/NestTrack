@@ -68,11 +68,13 @@ export interface Frame {
 }
 
 export interface Prediction {
+  type: "prediction";
   prediction_id: string;
   model_version: string;
   label: string | null;
   species: string | null;
   score: number;
+  action: string;
   box_pct: {
     x: number;
     y: number;
@@ -82,10 +84,12 @@ export interface Prediction {
 }
 
 export interface Annotation {
+  type: "annotation";
   annotation_id: string;
   track_id: string | null;
   from_prediction: string | null;
   action: string;
+  species: string | null;
   label: "bird" | "nest";
   box_pct: {
     x: number;
