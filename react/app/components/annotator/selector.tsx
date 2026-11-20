@@ -28,6 +28,7 @@ function useSelectSequence() {
 
 export function Selector() {
   const onSelectSequence = useSelectSequence();
+  const { hasUnsaved } = useSequence();
 
 
   const [sequenceList, setSequenceList] = useState<string[]>([]);
@@ -62,6 +63,9 @@ export function Selector() {
 
   // Fetches the selected sequence
   const fetchSequence = async (sequenceId: string) => {
+    if (hasUnsaved && !window.confirm("You have unsaved changes. Open another sequence anyway?")) {
+      return;
+    }
     try {
       const response = await fetch(
         `${API_URL}/api/sequences/${sequenceId}`

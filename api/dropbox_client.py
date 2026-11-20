@@ -100,6 +100,22 @@ def list_sequences() -> list[str]:
     )
 
 
+def list_files(rel_path: str) -> list[str]:
+    """Return the names of the files in a folder, or [] if the folder doesn't exist."""
+    dbx = _get_client()
+    try:
+        result = dbx.files_list_folder(_path(rel_path))
+    except dropbox.exceptions.ApiError as e:
+        if _is_not_found(e):
+            return []
+        raise
+    entries = list(result.entries)
+    while result.has_more:
+        result = dbx.files_list_folder_continue(result.cursor)
+        entries.extend(result.entries)
+    return [e.name for e in entries if isinstance(e, dropbox.files.FileMetadata)]
+
+
 def read_file(rel_path: str) -> bytes:
     """Download a raw file from Dropbox. Raises NotFound if it doesn't exist."""
     try:

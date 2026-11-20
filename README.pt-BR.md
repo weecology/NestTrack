@@ -332,8 +332,10 @@ Cada arquivo de sequência tem um bloco `source` dizendo de onde ele veio: a lin
 Nest Track/                     # DROPBOX_SCOPED_FOLDER
 ├── 6thBridge_2023_10/          # uma pasta por ID de sequência
 │   ├── sequence.json           # frames, datas de voo, caixas do modelo
-│   └── crops/                  # um JPEG por data de voo
-│       └── 6thBridge_02_17_2023__same_area.jpg
+│   ├── crops/                  # um JPEG por data de voo
+│   │   └── 6thBridge_02_17_2023__same_area.jpg
+│   └── annotations/            # um arquivo por salvamento, criada no primeiro salvamento
+│       └── 20261115T235124683000Z.json
 ├── 6thBridge_2023_30/
 │   └── ...
 └── _raw/                       # dados brutos do laboratório; pastas que começam com _ são ignoradas pela API
@@ -347,10 +349,12 @@ A pasta `data/` do repositório guarda cópias locais antigas dos arquivos de se
 
 O que o anotador salva fica separado do material de partida. `GET /api/sequences/<id>` só entrega os frames e as caixas do modelo. O trabalho do anotador passa por duas rotas:
 
-- `POST /api/sequences/<id>/annotations` recebe um salvamento e grava em `annotations/<id>/<timestamp utc>.json`. Cada envio cria um arquivo novo, então duas pessoas trabalhando no mesmo ponto nunca sobrescrevem uma à outra. Um salvamento que não segue o formato abaixo recebe 400 com um `error` dizendo o que está errado.
+- `POST /api/sequences/<id>/annotations` recebe um salvamento e grava no Dropbox em `<id>/annotations/<timestamp utc>.json`. Cada envio cria um arquivo novo, então duas pessoas trabalhando no mesmo ponto nunca sobrescrevem uma à outra. Um salvamento que não segue o formato abaixo recebe 400 com um `error` dizendo o que está errado.
 - `GET /api/sequences/<id>/annotations` devolve o mais recente desses arquivos, ou 204 sem corpo quando ninguém salvou nada ainda.
 
-Por enquanto, os salvamentos vão para a pasta `annotations/` na raiz do repositório **da máquina que está rodando a API**, não para o Dropbox. `annotations/` está no gitignore, porque é resultado real, não código. `data/examples/6thBridge_2023_10.annotation.json` é um exemplo completo de salvamento.
+Os salvamentos vão para o Dropbox, junto com os crops da sequência (veja "Organização no Dropbox" acima), então todo mundo vê os mesmos salvamentos, não importa em qual computador a API está rodando. Nada é gravado localmente. `data/examples/6thBridge_2023_10.annotation.json` é um exemplo completo de salvamento.
+
+No app, **Save** envia as caixas da tela como um novo salvamento e mostra se deu certo. **Model boxes** liga e desliga as caixas do modelo (ligadas por padrão), e o salvamento registra isso em `pre_labels_shown`. Abrir uma sequência carrega o salvamento mais recente. Se você tentar sair da página ou abrir outra sequência com edições não salvas, o app pergunta antes.
 
 Um salvamento fica assim:
 
@@ -387,7 +391,8 @@ Um salvamento fica assim:
 - `session` diz quem fez e quando. `opened_at` e `submitted_at` estão em ISO 8601, em UTC, para podermos comparar com os horários de cada foto do laboratório. `pre_labels_shown` diz se as caixas do modelo estavam na tela. A validação às cegas roda com elas desligadas. `annotator` é opcional, já que não existem contas de usuário.
 - `frames` tem uma entrada por data de voo que o anotador mexeu, identificada pelo `frame_index` do arquivo da sequência. Deixe de fora uma data que ele nem olhou. Uma lista `annotations` vazia quer dizer que ele olhou e não havia nada para marcar.
 - Cada caixa é uma anotação:
-  - `label` é `bird` (ave) ou `nest` (ninho). Foi só isso que o laboratório pediu em 25 de setembro. Espécie, ovos e qualquer outra coisa vão em `note`.
+  - `label` é `bird` (ave) ou `nest` (ninho). Foi só isso que o laboratório pediu em 25 de setembro.
+  - `species` é opcional: uma das espécies do Label Studio do laboratório (`SPECIES` em `react/app/config/settings.ts`), ou `null`. Ovos e qualquer outra coisa vão em `note`.
   - `action` é `accepted` (uma caixa do modelo que ele aprovou), `rejected` (uma caixa do modelo que ele recusou) ou `added` (uma caixa que ele desenhou). As caixas recusadas continuam no salvamento, para o laboratório ver onde o modelo errou.
   - `from_prediction` é o `prediction_id` da caixa do modelo de onde a anotação veio, e precisa existir naquele frame. É `null` quando a ação é `added`.
   - `box_pct` é onde a caixa ficou, em porcentagem da imagem como em todo o resto. Numa caixa aceita, pode ser diferente da do modelo se o anotador a moveu.

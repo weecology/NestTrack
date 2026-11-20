@@ -12,7 +12,17 @@ export const BOX_EDIT = {
   borderScaleFactor: 4
 }
 
-export const SPECIES = ["Eagle", "Egret"];
+// The species labels from the lab's Label Studio project.
+export const SPECIES = [
+  "Great Egret",
+  "Great Blue Heron",
+  "Wood Stork",
+  "Snowy Egret",
+  "Anhinga",
+  "Unidentified White",
+  "White Ibis",
+  "Roseate Spoonbill",
+];
 
 // Future settings:
 // color settings for annotation and prediction boxes and icons

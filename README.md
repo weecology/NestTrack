@@ -332,8 +332,10 @@ Each sequence file has a `source` block saying where it came from: the lab's sam
 Nest Track/                     # DROPBOX_SCOPED_FOLDER
 ├── 6thBridge_2023_10/          # one folder per sequence id
 │   ├── sequence.json           # frames, flight dates, model boxes
-│   └── crops/                  # one JPEG per flight date
-│       └── 6thBridge_02_17_2023__same_area.jpg
+│   ├── crops/                  # one JPEG per flight date
+│   │   └── 6thBridge_02_17_2023__same_area.jpg
+│   └── annotations/            # one file per save, made on the first save
+│       └── 20261115T235124683000Z.json
 ├── 6thBridge_2023_30/
 │   └── ...
 └── _raw/                       # raw lab data; folders starting with _ are ignored by the API
@@ -347,10 +349,12 @@ The API never sends images through Flask. `/crops/<sequence_id>/<file>.jpg` redi
 
 What the annotator saves is kept apart from what they start with. `GET /api/sequences/<id>` only ever sends the frames and the model's boxes. The annotator's work goes through two routes:
 
-- `POST /api/sequences/<id>/annotations` takes one save and writes it to `annotations/<id>/<utc timestamp>.json`. Every post makes a new file, so two people doing the same spot never overwrite each other. A save that doesn't fit the shape below gets a 400 with an `error` saying what's wrong.
+- `POST /api/sequences/<id>/annotations` takes one save and writes it to Dropbox at `<id>/annotations/<utc timestamp>.json`. Every post makes a new file, so two people doing the same spot never overwrite each other. A save that doesn't fit the shape below gets a 400 with an `error` saying what's wrong.
 - `GET /api/sequences/<id>/annotations` sends back the newest of those files, or a 204 with no body when nobody has saved one yet.
 
-Saves currently go to the `annotations/` folder at the repo root **on the machine running the API**, not to Dropbox. `annotations/` is gitignored, since it's real output, not code. `data/examples/6thBridge_2023_10.annotation.json` is a complete example of a save.
+Saves go to Dropbox, next to the sequence's crops (see "Dropbox layout" above), so everyone sees the same saves no matter whose laptop runs the API. Nothing gets written locally. `data/examples/6thBridge_2023_10.annotation.json` is a complete example of a save.
+
+In the app, **Save** sends the boxes on screen as a new save and says whether it worked. **Model boxes** turns the model's boxes on and off (on by default), and the save records which as `pre_labels_shown`. Opening a sequence loads its newest save. If you try to leave the page or open another sequence with unsaved edits, it asks first.
 
 A save looks like this:
 
@@ -387,7 +391,8 @@ A save looks like this:
 - `session` says who did it and when. `opened_at` and `submitted_at` are ISO 8601 in UTC, so we can compare against the lab's per-photo times. `pre_labels_shown` is whether the model's boxes were on screen. Blind validation runs with them off. `annotator` is optional, since there are no accounts.
 - `frames` has one entry per flight date the annotator touched, keyed by the sequence file's `frame_index`. Leave a date out if they never looked at it. An empty `annotations` list means they looked and there was nothing to mark.
 - Each box is one annotation:
-  - `label` is `bird` or `nest`. That's all the lab asked for on Sep 25. Species, eggs, and anything else go in `note`.
+  - `label` is `bird` or `nest`. That's all the lab asked for on Sep 25.
+  - `species` is optional: one of the lab's Label Studio species (`SPECIES` in `react/app/config/settings.ts`), or `null`. Eggs and anything else go in `note`.
   - `action` is `accepted` (a model box they said yes to), `rejected` (a model box they said no to), or `added` (a box they drew). Rejected boxes stay in the save so the lab can see what the model got wrong.
   - `from_prediction` is the `prediction_id` of the model box it came from, and has to exist on that frame. It's `null` when the action is `added`.
   - `box_pct` is where the box ended up, in percents of the image like everywhere else. For an accepted box that may differ from the model's, if the annotator moved it.

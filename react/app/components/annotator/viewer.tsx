@@ -13,7 +13,7 @@ import { BOX_EDIT } from "~/config/settings";
 
 export function Viewer() {
   const { selectedSequence, activeFrame } = useSequence();
-  const { viewerMode, focusLocation } = useViewer();
+  const { viewerMode, focusLocation, showPredictions } = useViewer();
   const { activeAnnotations, activePredictions } = useAnnotations();
   const { editHandleScaleThreshold, borderMin, borderMax, borderScaleDirection, borderScaleFactor } = BOX_EDIT;
 
@@ -138,7 +138,7 @@ export function Viewer() {
             </div>
 
 
-            {imageStatus && activePredictions.map((prediction: Prediction) => 
+            {imageStatus && showPredictions && activePredictions.map((prediction: Prediction) => 
               (<Box 
                 key={prediction.prediction_id} 
                 source={prediction} 

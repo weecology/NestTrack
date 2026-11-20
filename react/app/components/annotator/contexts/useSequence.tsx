@@ -18,6 +18,10 @@ interface SequenceContextType {
   addAnnotations: (ann: Map<number, Annotation[]>) => void
   updateAnnotations: (ann: Map<number, Annotation[]>, updates: Partial<Annotation> | ((annotation: Annotation) => Partial<Annotation>)) => void
   deleteAnnotations: (ann: Map<number, Annotation[]>, pred: Map<number, Prediction[]>) => void
+
+  // True when the boxes on screen differ from the last save (set by SaveButton).
+  hasUnsaved: boolean;
+  setHasUnsaved: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 
@@ -27,6 +31,7 @@ export function SequenceProvider({children}: {children: ReactNode}){
   const [selectedSequence, setSelectedSequence] = useState<Sequence | null>(null);
   const [activeFrame, setActiveFrame] = useState(0);
   const [selectedFrames, setSelectedFrames] = useState<number[]>([]);
+  const [hasUnsaved, setHasUnsaved] = useState(false);
 
   const holdControl = useRef(false);
   const holdShift = useRef(false);
@@ -158,7 +163,8 @@ export function SequenceProvider({children}: {children: ReactNode}){
       holdControl, holdShift,
       activeFrame, setActiveFrame,
       selectedFrames, setSelectedFrames,
-      addAnnotations, updateAnnotations, deleteAnnotations
+      addAnnotations, updateAnnotations, deleteAnnotations,
+      hasUnsaved, setHasUnsaved
     }}>
       {children}
     </SequenceContext.Provider>
