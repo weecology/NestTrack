@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import re
 from datetime import datetime, timezone
@@ -121,6 +122,13 @@ LABELS = {"bird", "nest"}
 ACTIONS = {"accepted", "rejected", "added"}
 
 
+def is_number(value):
+    """True for a real number. Python reads NaN and Infinity out of JSON, and counts True as an int."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    return not isinstance(value, float) or math.isfinite(value)
+
+
 def box_error(box, prediction_ids, seen_ids):
     """Say what is wrong with one saved box, or return None when it is fine."""
     if not isinstance(box, dict):
@@ -131,15 +139,19 @@ def box_error(box, prediction_ids, seen_ids):
     if box_id in seen_ids:
         return f"annotation_id {box_id} appears twice"
     seen_ids.add(box_id)
-    if box.get("label") not in LABELS:
+    # Each of these has to be a string before the set lookup. Looking up a list
+    # or an object in a set raises a TypeError, which would be a 500, not a 400.
+    label = box.get("label")
+    if not isinstance(label, str) or label not in LABELS:
         return f"{box_id}: label must be bird or nest"
-    if box.get("action") not in ACTIONS:
+    action = box.get("action")
+    if not isinstance(action, str) or action not in ACTIONS:
         return f"{box_id}: action must be accepted, rejected, or added"
     source = box.get("from_prediction")
-    if box["action"] == "added":
+    if action == "added":
         if source is not None:
             return f"{box_id}: from_prediction must be null when action is added"
-    elif source not in prediction_ids:
+    elif not isinstance(source, str) or source not in prediction_ids:
         return f"{box_id}: from_prediction must be a prediction_id on this frame"
     track = box.get("track_id")
     if track is not None and (not isinstance(track, str) or not track):
@@ -147,10 +159,7 @@ def box_error(box, prediction_ids, seen_ids):
     if not isinstance(box.get("note", ""), str):
         return f"{box_id}: note must be a string"
     pct = box.get("box_pct")
-    if not isinstance(pct, dict) or any(
-        not isinstance(pct.get(k), (int, float)) or isinstance(pct.get(k), bool)
-        for k in ("x", "y", "width", "height")
-    ):
+    if not isinstance(pct, dict) or not all(is_number(pct.get(k)) for k in ("x", "y", "width", "height")):
         return f"{box_id}: box_pct needs numbers for x, y, width, and height"
     # A hair over 100 is float rounding, not a box off the image.
     if (pct["width"] <= 0 or pct["height"] <= 0 or pct["x"] < 0 or pct["y"] < 0
