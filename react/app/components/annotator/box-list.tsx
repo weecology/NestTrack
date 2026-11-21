@@ -13,6 +13,19 @@ type SourceFilter = "all" | "annotation" | "prediction"
 type RejectFilter = "rejected" | "current"
 
 
+// True while the keys are going into a text field or a dropdown. Without this
+// check, Backspace in a note or a name would reject the selected boxes.
+function isTyping(event: KeyboardEvent): boolean {
+  const target = event.target as HTMLElement | null;
+  return target !== null && (
+    target.tagName === "INPUT" ||
+    target.tagName === "TEXTAREA" ||
+    target.tagName === "SELECT" ||
+    target.isContentEditable
+  );
+}
+
+
 export function BoxList(){
   const { selectedSequence, activeFrame, selectedFrames, holdControl, addAnnotations, updateAnnotations, deleteAnnotations } = useSequence();
   const { setFocusLocation, showPredictions } = useViewer();
@@ -205,6 +218,7 @@ export function BoxList(){
   // Keyboard controls for arrow key up and down moving between boxes
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (isTyping(event)) return;
       if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
       event.preventDefault();
 
@@ -241,6 +255,7 @@ export function BoxList(){
   // Keyboard controls for approving and rejecting and clearing
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (isTyping(event)) return;
       if (event.key === "Enter"){
           event.preventDefault();
           handleApprove();

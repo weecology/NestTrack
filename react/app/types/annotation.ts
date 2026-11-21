@@ -1,5 +1,5 @@
 // What one save holds. The API checks this shape on POST and writes it as-is
-// to Dropbox at <sequence_id>/annotations/<timestamp>.json. See "Saved
+// to Dropbox at <sequence_id>/annotations/<timestamp>_<name>.json. See "Saved
 // annotations" in the README.
 
 export type Label = "bird" | "nest";
@@ -39,6 +39,8 @@ export interface SavedAnnotations {
   schema_version: "0.2.0";
   sequence_id: string;
   session: {
+    // Who made the save, cleaned to one spelling (services/annotator.ts). The
+    // app always sends it. Saves from before names were added don't have one.
     annotator?: string;
     // Both ISO 8601 in UTC. The lab's export records time per photo, so
     // these let us compare.
