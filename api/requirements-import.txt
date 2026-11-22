@@ -1,0 +1,7 @@
+# Only for the lab-data import script (scripts/import_crops.py), not the server.
+# These are heavy (they pull in numpy and GDAL pieces), so they're kept out of the
+# server install.
+# Install with: pip install -r api/requirements-import.txt
+
+rasterio==1.4.4
+pillow==12.3.0

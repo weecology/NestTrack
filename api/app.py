@@ -1,11 +1,13 @@
+import hmac
 import json
 import os
 import re
 from datetime import datetime, timezone
+from pathlib import Path
 
 import dropbox
 from dropbox import oauth
-from flask import Flask, abort, jsonify, redirect, request, session
+from flask import Flask, abort, jsonify, redirect, request, send_from_directory, session
 from flask_cors import CORS
 from werkzeug.exceptions import NotFound as HTTPNotFound
 
@@ -28,13 +30,90 @@ from naming import CROP_FILE, SEQUENCE_ID
 
 FRONTEND_ORIGIN = os.environ.get("FRONTEND_ORIGIN", "http://localhost:5173")
 
+# The built React app. One process serves the page and the API together, so in
+# production the browser talks to the same origin and there's no second server.
+BUILD_DIR = Path(__file__).resolve().parent.parent / "react" / "build" / "client"
+
+# A single shared password in front of everything. Empty means no gate, which is
+# how dev runs; set NESTTRACK_PASSWORD on the server to turn it on.
+APP_PASSWORD = os.environ.get("NESTTRACK_PASSWORD", "")
+
 # Saves live on Dropbox at <sequence_id>/annotations/<timestamp>.json.
 SAVE_FILE = re.compile(r"\d{8}T\d{12}Z\.json")
 
 app = Flask(__name__)
-# Signs the session cookie that carries the OAuth CSRF token between /auth/dropbox and the callback.
+# Signs the session cookie that carries the OAuth CSRF token between /auth/dropbox and the callback,
+# and remembers that the browser got past the password.
 app.secret_key = os.environ["FLASK_SECRET_KEY"]
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    # Set SECURE_COOKIES=1 on the server when it's behind https.
+    SESSION_COOKIE_SECURE=bool(os.environ.get("SECURE_COOKIES")),
+)
 CORS(app, origins=[FRONTEND_ORIGIN])
+
+# A plain login page. No accounts, just the one shared password from NESTTRACK_PASSWORD.
+LOGIN_PAGE = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NestTrack</title>
+<style>
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+         background:#141418; color:#f1f1f4; font-family:system-ui, sans-serif; }
+  form { display:flex; flex-direction:column; gap:12px; width:260px; }
+  h1 { font-size:18px; margin:0 0 4px; font-weight:600; }
+  input { padding:10px; border-radius:6px; border:1px solid #30303a; background:#1c1c22;
+          color:#f1f1f4; font-size:14px; }
+  button { padding:10px; border-radius:6px; border:0; background:#0061fe; color:#fff;
+           font-size:14px; font-weight:600; cursor:pointer; }
+  .err { color:#f08080; font-size:13px; margin:0; }
+</style>
+</head>
+<body>
+<form method="post" action="/login">
+  <h1>NestTrack</h1>
+  <!--error-->
+  <input type="password" name="password" placeholder="Password" autofocus required>
+  <button type="submit">Enter</button>
+</form>
+</body>
+</html>"""
+
+
+@app.before_request
+def require_login():
+    """Keep everything behind the shared password once it's set."""
+    if not APP_PASSWORD or session.get("authed"):
+        return None
+    if request.path in ("/login", "/healthz"):
+        return None
+    # fetch() calls get a status it can read; page loads get sent to the login form.
+    if request.path.startswith(("/api/", "/auth/", "/crops/")):
+        return jsonify({"error": "not_logged_in"}), 401
+    return redirect("/login")
+
+
+@app.get("/login")
+def login_form():
+    return LOGIN_PAGE
+
+
+@app.post("/login")
+def login_submit():
+    # compare_digest so a wrong guess can't be timed character by character.
+    if APP_PASSWORD and hmac.compare_digest(request.form.get("password", ""), APP_PASSWORD):
+        session["authed"] = True
+        return redirect("/")
+    return LOGIN_PAGE.replace("<!--error-->", '<p class="err">Wrong password.</p>'), 401
+
+
+@app.get("/healthz")
+def healthz():
+    """A tiny no-auth check so the server can be monitored."""
+    return "ok", 200
 
 CALLBACK_PAGE = """<!doctype html>
 <p>{text}</p>
@@ -238,3 +317,22 @@ def get_crop(sequence_id, filename):
         abort(404)
     # The browser downloads the image straight from Dropbox; Flask only hands out the link.
     return redirect(get_temporary_link(f"{sequence_id}/crops/{filename}"))
+
+
+# Everything below serves the built React app. These come last so the API routes
+# above win; this only catches the page itself and its static files.
+@app.get("/")
+def index():
+    return send_from_directory(BUILD_DIR, "index.html")
+
+
+@app.get("/<path:path>")
+def spa(path):
+    # An API path that matched no route above is a real 404, not the app shell.
+    if path.startswith(("api/", "auth/", "crops/")):
+        abort(404)
+    # A real built file (JavaScript, CSS, the icon) is served as-is; anything else
+    # is a client-side route, so hand back index.html and let the app render it.
+    if (BUILD_DIR / path).is_file():
+        return send_from_directory(BUILD_DIR, path)
+    return send_from_directory(BUILD_DIR, "index.html")

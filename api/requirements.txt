@@ -1,15 +1,27 @@
+# What the server needs to run. One process serves the built page and the API.
 # Install with: pip install -r api/requirements.txt
-# Python version: see .python-version at the repo root.
+# Python 3.12 (see .python-version at the repo root).
+#
+# Pinned from a clean install so a fresh setup on the server gets exactly the
+# versions we tested. To update later: bump a version here, reinstall, test, commit.
 
-# API (api/app.py)
-flask>=3.0
-dropbox>=12.0
-python-dotenv>=1.0
-pytest>=8.0
+Flask==3.1.3
+waitress==3.0.2
+dropbox==12.2.5
+python-dotenv==1.2.4
+flask-cors==6.0.5
 
-# Lab data import (scripts/import_crops.py)
-rasterio>=1.3
-pillow>=10
-
-# Frontend testing
-flask-cors>=6.0
+# Pulled in by the packages above. Pinned so the whole set is reproducible.
+blinker==1.9.0
+certifi==2026.11.20
+charset-normalizer==3.5.2
+click==8.5.1
+idna==3.20
+itsdangerous==2.2.0
+Jinja2==3.1.6
+MarkupSafe==3.0.4
+packaging==26.3
+requests==2.34.2
+stone==3.5.5
+urllib3==2.8.0
+Werkzeug==3.1.9

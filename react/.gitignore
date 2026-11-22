@@ -6,4 +6,7 @@
 
 # React Router
 /.react-router/
-/build/
+# The built page is committed so the server runs with only Python. Everything
+# else under build/ (the server bundle, Vite's cache) stays out.
+/build/*
+!/build/client
