@@ -412,7 +412,7 @@ O primeiro responde 201 e o nome do arquivo novo. O segundo devolve esse arquivo
 
 Você só precisa disso para adicionar sequências **novas**. Para anotar no dia a dia, não.
 
-As imagens reais vêm da pasta de Dropbox do Henry, `Nest_track_CIS4301`, com uma pasta por local. Cada pasta de local tem `birds10/geotiffs/` e `birds30/geotiffs/`, com um GeoTIFF por data de voo, e ao lado de cada uma uma pasta `birds10_predicts/` ou `birds30_predicts/` com um CSV das caixas do modelo por data, além de um `summary.csv`. Estudantes não têm acesso ao Dropbox da UF, então há uma cópia no OneDrive da UF da Jolina, e o link está no Discord da equipe.
+As imagens reais vêm da pasta de Dropbox do Henry, `Nest_track_CIS4301`, com uma pasta por local. Cada pasta de local tem `birds10/geotiffs/` e `birds30/geotiffs/`, com um GeoTIFF por data de voo, e ao lado de cada uma uma pasta `birds10_predicts/` ou `birds30_predicts/` com um CSV das caixas do modelo por data, além de um `summary.csv`.
 
 1. Baixe um local e descompacte em `lab_data/` na raiz do repositório, para ficar, por exemplo, `lab_data/6thbridge/birds10/geotiffs/`.
 2. Confira se a sua API já conectou ao Dropbox pelo menos uma vez (passo 7). A importação usa a mesma conexão.

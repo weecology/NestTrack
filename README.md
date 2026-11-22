@@ -412,7 +412,7 @@ The first gives a 201 and the name of the new file. The second gives that file b
 
 You only need this to add **new** sequences. Everyday annotating doesn't.
 
-The real images come from Henry's Dropbox folder `Nest_track_CIS4301`, one folder per site. Each site folder has `birds10/geotiffs/` and `birds30/geotiffs/` with one GeoTIFF per flight date, and next to each a `birds10_predicts/` or `birds30_predicts/` folder with one CSV of the model's boxes per date plus a `summary.csv`. Students can't get UF Dropbox, so there's a copy on Jolina's UF OneDrive, and the link is in the team Discord.
+The real images come from Henry's Dropbox folder `Nest_track_CIS4301`, one folder per site. Each site folder has `birds10/geotiffs/` and `birds30/geotiffs/` with one GeoTIFF per flight date, and next to each a `birds10_predicts/` or `birds30_predicts/` folder with one CSV of the model's boxes per date plus a `summary.csv`.
 
 1. Download a site and unzip it into `lab_data/` at the repo root, so you have e.g. `lab_data/6thbridge/birds10/geotiffs/`.
 2. Make sure your API has connected to Dropbox at least once (Step 7). The import uses the same connection.
