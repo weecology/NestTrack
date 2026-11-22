@@ -38,6 +38,11 @@ BUILD_DIR = Path(__file__).resolve().parent.parent / "react" / "build" / "client
 # how dev runs; set NESTTRACK_PASSWORD on the server to turn it on.
 APP_PASSWORD = os.environ.get("NESTTRACK_PASSWORD", "")
 
+
+def env_flag(name):
+    """True only for an explicit on value, so SECURE_COOKIES=0 reads as off, not on."""
+    return os.environ.get(name, "").strip().lower() in ("1", "true", "yes", "on")
+
 # Saves live on Dropbox at <sequence_id>/annotations/<timestamp>.json.
 SAVE_FILE = re.compile(r"\d{8}T\d{12}Z\.json")
 
@@ -49,7 +54,7 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     # Set SECURE_COOKIES=1 on the server when it's behind https.
-    SESSION_COOKIE_SECURE=bool(os.environ.get("SECURE_COOKIES")),
+    SESSION_COOKIE_SECURE=env_flag("SECURE_COOKIES"),
 )
 CORS(app, origins=[FRONTEND_ORIGIN])
 
