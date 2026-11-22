@@ -123,13 +123,18 @@ export function clearDraft(sequenceId: string, annotator: string): void {
 // and each new one replaces the last. The README says how to put one back.
 export function setDraftAside(sequenceId: string, annotator: string): void {
   const key = keyFor(DRAFTS, sequenceId, annotator);
+  let text: string | null;
   try {
-    const text = window.localStorage.getItem(key);
-    if (text !== null) {
-      window.localStorage.setItem(keyFor(SET_ASIDE, sequenceId, annotator), text);
-    }
+    text = window.localStorage.getItem(key);
   } catch {
-    // No room for the spare. The draft still has to get out of the way.
+    return; // Can't read it, so leave it be rather than risk losing it.
+  }
+  if (text === null) return; // Nothing to move.
+  try {
+    window.localStorage.setItem(keyFor(SET_ASIDE, sequenceId, annotator), text);
+  } catch {
+    // No room for the spare, so keep the draft where it is instead of dropping it.
+    return;
   }
   try {
     window.localStorage.removeItem(key);
