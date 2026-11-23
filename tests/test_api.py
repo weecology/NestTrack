@@ -194,6 +194,22 @@ def test_bad_save_writes_nothing(client, monkeypatch):
     write_json.assert_not_called()
 
 
+def test_two_verdicts_on_one_model_box_writes_nothing(client, monkeypatch):
+    monkeypatch.setattr(api_app, "file_exists", Mock(return_value=True))
+    monkeypatch.setattr(api_app, "read_json", Mock(return_value=SEQUENCE))
+    write_json = Mock()
+    monkeypatch.setattr(api_app, "write_json", write_json)
+    accepted = SAVE["frames"][0]["annotations"][0]
+    rejected = {**accepted, "annotation_id": "ann-0-1", "action": "rejected"}
+    save = {**SAVE, "frames": [{"frame_index": 0, "annotations": [accepted, rejected]}]}
+
+    response = client.post("/api/sequences/Joule_2026_7/annotations", json=save)
+
+    assert response.status_code == 400
+    assert "pred-0-0 already has a verdict" in response.json["error"]
+    write_json.assert_not_called()
+
+
 def test_load_newest_save(client, monkeypatch):
     files = {
         "Joule_2026_7/sequence.json": SEQUENCE,

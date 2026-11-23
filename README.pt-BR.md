@@ -285,7 +285,7 @@ Os testes da API ficam em `tests/`. Eles simulam o Dropbox, então não precisam
 python -m pytest
 ```
 
-Todos os testes devem passar, algo como `59 passed`.
+Todos os testes devem passar, algo como `60 passed`.
 
 Para checar o TypeScript do frontend:
 
@@ -361,7 +361,7 @@ O que o anotador salva fica separado do material de partida. `GET /api/sequences
 
 Os salvamentos vão para o Dropbox, junto com os crops da sequência (veja "Organização no Dropbox" acima), então todo mundo vê os mesmos salvamentos, não importa em qual computador a API está rodando. Nada é gravado localmente. `data/examples/6thBridge_2023_10.annotation.json` é um exemplo completo de salvamento.
 
-No app, **Save** envia as caixas da tela como um novo salvamento com o seu nome e mostra se deu certo. **Model boxes** liga e desliga as caixas do modelo (ligadas por padrão), e o salvamento registra isso em `pre_labels_shown`. O botão fica do jeito que você deixou até você fechar a aba, então recarregar a página no meio de uma validação às cegas não liga as caixas de novo.
+No app, **Save** envia as caixas da tela como um novo salvamento com o seu nome e mostra se deu certo. **Model boxes** liga e desliga as caixas do modelo (ligadas por padrão). Enquanto estão desligadas, as setas, Enter, Delete e **Select** também não chegam nelas. O salvamento registra `pre_labels_shown` como true se as caixas ficaram ligadas em algum momento desde que você abriu o ponto, então dar uma espiada e desligar de novo antes de salvar ainda conta. O botão fica do jeito que você deixou até você fechar a aba, então recarregar a página no meio de uma validação às cegas não liga as caixas de novo.
 
 Abrir uma sequência carrega o seu próprio salvamento mais recente. O salvamento de outra pessoa nunca abre para você, então duas pessoas podem fazer o mesmo ponto sem ver o trabalho uma da outra. Se você não tem salvamento ali, começa pelas caixas do modelo, e o cartão abaixo do seu nome lista de quem são os salvamentos que existem.
 
@@ -397,13 +397,13 @@ Um salvamento fica assim:
 ```
 
 - `sequence_id` precisa ser igual ao da URL.
-- `session` diz quem fez e quando. `opened_at` e `submitted_at` estão em ISO 8601, em UTC, para podermos comparar com os horários de cada foto do laboratório. `opened_at` é quando esse trabalho começou. Ele sobrevive a uma recarga da página, então o intervalo até `submitted_at` pode incluir pausas. `pre_labels_shown` diz se as caixas do modelo estavam na tela. A validação às cegas roda com elas desligadas. `annotator` é quem fez o salvamento. O app sempre envia. A API ainda aceita um salvamento sem nome, então um script não precisa de um, e o arquivo desse salvamento é só `<timestamp utc>.json`.
-- `frames` tem uma entrada por data de voo que o anotador mexeu, identificada pelo `frame_index` do arquivo da sequência. Deixe de fora uma data que ele nem olhou. Uma lista `annotations` vazia quer dizer que ele olhou e não havia nada para marcar.
+- `session` diz quem fez e quando. `opened_at` e `submitted_at` estão em ISO 8601, em UTC, para podermos comparar com os horários de cada foto do laboratório. `opened_at` é quando esse trabalho começou. Ele sobrevive a uma recarga da página, então o intervalo até `submitted_at` pode incluir pausas. `pre_labels_shown` diz se as caixas do modelo estiveram na tela em algum momento desse trabalho, não só na hora de salvar. A validação às cegas roda com elas desligadas o tempo todo. `annotator` é quem fez o salvamento. O app sempre envia. A API ainda aceita um salvamento sem nome, então um script não precisa de um, e o arquivo desse salvamento é só `<timestamp utc>.json`.
+- `frames` tem uma entrada por data de voo que o anotador olhou, identificada pelo `frame_index` do arquivo da sequência. No app, uma data conta como olhada quando a foto dela carrega na tela (uma foto que não carrega não conta). Deixe de fora uma data que ele nem olhou. Uma lista `annotations` vazia quer dizer que ele olhou e não havia nada para marcar. Só olhar uma data não acende o ponto de alterações não salvas, mas ela vai junto no próximo Save.
 - Cada caixa é uma anotação:
   - `label` é `bird` (ave) ou `nest` (ninho). Foi só isso que o laboratório pediu em 25 de setembro.
   - `species` é opcional: uma das espécies do Label Studio do laboratório (`SPECIES` em `react/app/config/settings.ts`), ou `null`. Ovos e qualquer outra coisa vão em `note`.
   - `action` é `accepted` (uma caixa do modelo que ele aprovou), `rejected` (uma caixa do modelo que ele recusou) ou `added` (uma caixa que ele desenhou). As caixas recusadas continuam no salvamento, para o laboratório ver onde o modelo errou.
-  - `from_prediction` é o `prediction_id` da caixa do modelo de onde a anotação veio, e precisa existir naquele frame. É `null` quando a ação é `added`.
+  - `from_prediction` é o `prediction_id` da caixa do modelo de onde a anotação veio, e precisa existir naquele frame. É `null` quando a ação é `added`. Cada caixa do modelo recebe no máximo um veredito: um salvamento que responde a mesma caixa do modelo duas vezes no mesmo frame recebe um 400.
   - `box_pct` é onde a caixa ficou, em porcentagem da imagem como em todo o resto. Numa caixa aceita, pode ser diferente da do modelo se o anotador a moveu.
   - `track_id` liga a mesma ave ou o mesmo ninho entre datas diferentes. Caixas com o mesmo `track_id` são a mesma coisa. `null` quer dizer sem ligação.
   - `note` é texto livre e pode ficar vazio.

@@ -285,7 +285,7 @@ The API tests are in `tests/`. They fake Dropbox, so they don't need a connectio
 python -m pytest
 ```
 
-You should see every test pass, like `59 passed`.
+You should see every test pass, like `60 passed`.
 
 To check the frontend's TypeScript:
 
@@ -361,7 +361,7 @@ What the annotator saves is kept apart from what they start with. `GET /api/sequ
 
 Saves go to Dropbox, next to the sequence's crops (see "Dropbox layout" above), so everyone sees the same saves no matter whose laptop runs the API. Nothing gets written locally. `data/examples/6thBridge_2023_10.annotation.json` is a complete example of a save.
 
-In the app, **Save** sends the boxes on screen as a new save under your name and says whether it worked. **Model boxes** turns the model's boxes on and off (on by default), and the save records which as `pre_labels_shown`. The switch stays how you left it until you close the tab, so a refresh in the middle of a blind check doesn't turn the boxes back on.
+In the app, **Save** sends the boxes on screen as a new save under your name and says whether it worked. **Model boxes** turns the model's boxes on and off (on by default). While they're off, the arrow keys, Enter, Delete, and **Select** can't reach them either. The save records `pre_labels_shown` as true if the boxes were on at any point since you opened the spot, so peeking and turning them back off before saving still counts. The switch stays how you left it until you close the tab, so a refresh in the middle of a blind check doesn't turn the boxes back on.
 
 Opening a sequence loads your own newest save. Nobody else's save ever opens for you, so two people can do the same spot without seeing each other's work. If you don't have a save there, you start from the model's boxes, and the card under your name lists whose saves exist.
 
@@ -397,13 +397,13 @@ A save looks like this:
 ```
 
 - `sequence_id` has to match the url.
-- `session` says who did it and when. `opened_at` and `submitted_at` are ISO 8601 in UTC, so we can compare against the lab's per-photo times. `opened_at` is when this piece of work was started. It survives a refresh, so the gap up to `submitted_at` can include breaks. `pre_labels_shown` is whether the model's boxes were on screen. Blind validation runs with them off. `annotator` is who made the save. The app always sends it. The API still takes a save without one, so a script doesn't need a name, and that save's file is just `<utc timestamp>.json`.
-- `frames` has one entry per flight date the annotator touched, keyed by the sequence file's `frame_index`. Leave a date out if they never looked at it. An empty `annotations` list means they looked and there was nothing to mark.
+- `session` says who did it and when. `opened_at` and `submitted_at` are ISO 8601 in UTC, so we can compare against the lab's per-photo times. `opened_at` is when this piece of work was started. It survives a refresh, so the gap up to `submitted_at` can include breaks. `pre_labels_shown` is whether the model's boxes were on screen at any point in this work, not just at the moment of saving. Blind validation runs with them off the whole time. `annotator` is who made the save. The app always sends it. The API still takes a save without one, so a script doesn't need a name, and that save's file is just `<utc timestamp>.json`.
+- `frames` has one entry per flight date the annotator looked at, keyed by the sequence file's `frame_index`. In the app, a date counts as looked at once its photo loads on screen (a photo that fails to load doesn't count). Leave a date out if they never looked at it. An empty `annotations` list means they looked and there was nothing to mark. Looking at a date doesn't turn on the unsaved dot by itself, but it goes out with the next Save.
 - Each box is one annotation:
   - `label` is `bird` or `nest`. That's all the lab asked for on Sep 25.
   - `species` is optional: one of the lab's Label Studio species (`SPECIES` in `react/app/config/settings.ts`), or `null`. Eggs and anything else go in `note`.
   - `action` is `accepted` (a model box they said yes to), `rejected` (a model box they said no to), or `added` (a box they drew). Rejected boxes stay in the save so the lab can see what the model got wrong.
-  - `from_prediction` is the `prediction_id` of the model box it came from, and has to exist on that frame. It's `null` when the action is `added`.
+  - `from_prediction` is the `prediction_id` of the model box it came from, and has to exist on that frame. It's `null` when the action is `added`. A model box gets one verdict at most: a save that answers the same model box twice on a frame gets a 400.
   - `box_pct` is where the box ended up, in percents of the image like everywhere else. For an accepted box that may differ from the model's, if the annotator moved it.
   - `track_id` ties the same bird or nest together across dates. Boxes with the same `track_id` are the same thing. `null` means not linked.
   - `note` is free text and can be empty.

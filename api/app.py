@@ -203,10 +203,18 @@ def annotation_error(body, sequence):
         seen_frames.add(index)
         if not isinstance(frame.get("annotations"), list):
             return f"frame {index}: annotations must be a list"
+        # One verdict per model box. Two would say it's a bird and not a bird,
+        # or count the same bird twice when scoring.
+        answered = set()
         for box in frame["annotations"]:
             error = box_error(box, predictions[index], seen_ids)
             if error:
                 return f"frame {index}: {error}"
+            source = box["from_prediction"]
+            if source is not None:
+                if source in answered:
+                    return f"frame {index}: {box['annotation_id']}: {source} already has a verdict in this save"
+                answered.add(source)
     return None
 
 

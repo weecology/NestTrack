@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Annotation, Prediction, Sequence } from "~/types/sequence";
-import { savedFrames } from "~/services/annotations";
+import { boxesText, savedFrames } from "~/services/annotations";
 import { rememberName, rememberedName } from "~/services/annotator";
 import type { OpenInfo } from "~/services/openSequence";
 
@@ -32,6 +32,7 @@ interface SequenceContextType {
   addAnnotations: (ann: Map<number, Annotation[]>) => void
   updateAnnotations: (ann: Map<number, Annotation[]>, updates: Partial<Annotation> | ((annotation: Annotation) => Partial<Annotation>)) => void
   deleteAnnotations: (ann: Map<number, Annotation[]>, pred: Map<number, Prediction[]>) => void
+  markViewed: (sequenceId: string, frameIndex: number) => void
 
   // The annotator's name, cleaned (see services/annotator.ts). "" until they
   // set one. Setting it also has the browser remember it.
@@ -94,9 +95,24 @@ export function SequenceProvider({children}: {children: ReactNode}){
   // undoing a change by hand counts as saved again. The baseline arrives in
   // the same update as the sequence, so the two never describe different spots.
   const current = useMemo(
-    () => (selectedSequence ? JSON.stringify(savedFrames(selectedSequence)) : ""),
+    () => (selectedSequence ? boxesText(savedFrames(selectedSequence)) : ""),
     [selectedSequence]
   );
+
+  // Marks a date as looked at once its photo is on screen. Goes by id and
+  // frame_index, not position, so a photo that finishes loading after
+  // another spot opened can't mark a date on the wrong spot.
+  const markViewed = useCallback((sequenceId: string, frameIndex: number) => {
+    setSelectedSequence(prev => {
+      if (!prev || prev.sequence_id !== sequenceId) return prev;
+      const frame = prev.frames.find(f => f.frame_index === frameIndex);
+      if (!frame || frame.viewed) return prev;
+      return {
+        ...prev,
+        frames: prev.frames.map(f => f === frame ? { ...f, viewed: true } : f)
+      };
+    });
+  }, []);
   const hasUnsaved = selectedSequence !== null && openInfo !== null && current !== openInfo.baseline;
 
   const holdControl = useRef(false);
@@ -177,14 +193,22 @@ export function SequenceProvider({children}: {children: ReactNode}){
             selectedPreds?.map(p => p.prediction_id) ?? []
           );
 
+          // A model box whose answer gets deleted is unanswered again, so it
+          // goes back to the list instead of hiding with no verdict.
+          const unanswered = new Set(
+            frame.annotations
+              .filter(a => annIds.has(a.annotation_id) && a.from_prediction !== null)
+              .map(a => a.from_prediction)
+          );
+
           return {
             ...frame,
             annotations: frame.annotations.filter(
               a => !annIds.has(a.annotation_id)
             ),
-            predictions: frame.predictions.filter(
-              p => !predIds.has(p.prediction_id)
-            )
+            predictions: frame.predictions
+              .filter(p => !predIds.has(p.prediction_id))
+              .map(p => unanswered.has(p.prediction_id) ? { ...p, action: "" } : p)
           };
         })
       };
@@ -229,7 +253,7 @@ export function SequenceProvider({children}: {children: ReactNode}){
       holdControl, holdShift,
       activeFrame, setActiveFrame,
       selectedFrames, setSelectedFrames,
-      addAnnotations, updateAnnotations, deleteAnnotations,
+      addAnnotations, updateAnnotations, deleteAnnotations, markViewed,
       annotator, setAnnotator,
       openInfo, setOpenInfo,
       openStatus, setOpenStatus,

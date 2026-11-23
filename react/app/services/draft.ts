@@ -21,6 +21,10 @@ export interface Draft {
   // saved from somewhere else since. Compared with ===, never by which time
   // is later, so two computers with different clocks can't fool it.
   based_on: string | null;
+  // Whether the model's boxes were on screen at any point in this work, so a
+  // refresh in the middle of a blind check still remembers a peek. Missing in
+  // drafts from before this was added, which reads as false.
+  pre_labels_shown?: boolean;
   frames: SavedFrame[];
   // The flight date of each frame_index in `frames`. Re-importing a sequence
   // with a new date in the middle renumbers its frames. This is how we notice.
@@ -45,7 +49,7 @@ export function draftKey(sequenceId: string, annotator: string): string {
 export function makeDraft(
   sequence: Sequence,
   frames: SavedFrame[],
-  session: { annotator: string; openedAt: string; basedOn: string | null }
+  session: { annotator: string; openedAt: string; basedOn: string | null; labelsSeen: boolean }
 ): Draft {
   const flight_days: Record<string, string> = {};
   for (const saved of frames) {
@@ -59,6 +63,7 @@ export function makeDraft(
     opened_at: session.openedAt,
     updated_at: new Date().toISOString(),
     based_on: session.basedOn,
+    pre_labels_shown: session.labelsSeen,
     frames,
     flight_days,
   };

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { saveAnnotations, savedFrames, SCHEMA_VERSION } from "~/services/annotations";
+import { boxesText, saveAnnotations, savedFrames, SCHEMA_VERSION } from "~/services/annotations";
 import { clearDraft, draftKey, makeDraft, readDraft, setDraftAside, writeDraft } from "~/services/draft";
 import { useSequence } from "./contexts/useSequence";
 import { useViewer } from "./contexts/useViewer";
@@ -48,9 +48,20 @@ export function SaveButton() {
     setFailedSave((failed) => (failed && failed.id === openId ? null : failed));
   }, [openInfo?.token]);
 
+  // Notes that the model's boxes have been on screen during this work. It
+  // never goes back to false until another spot is opened (see OpenInfo).
+  useEffect(() => {
+    if (showPredictions && openInfo && !openInfo.labelsSeen) {
+      setOpenInfo((info) => (info && info.token === openInfo.token ? { ...info, labelsSeen: true } : info));
+    }
+  }, [showPredictions, openInfo?.token, openInfo?.labelsSeen]);
+
   // Keeps unsaved changes in this browser. Written after every change, and
   // removed once the boxes match Dropbox again, which is also what happens
   // right after a Save.
+  // Looking at a new date isn't an unsaved change by itself, but once there
+  // is unsaved work, the draft keeps the list of dates looked at up to date.
+  const viewedCount = selectedSequence?.frames.filter((frame) => frame.viewed).length ?? 0;
   const lastOpen = useRef<number | null>(null);
   useEffect(() => {
     if (!selectedSequence || !openInfo) {
@@ -70,7 +81,7 @@ export function SaveButton() {
       setDraftKept(writeDraft(makeDraft(selectedSequence, savedFrames(selectedSequence), openInfo)));
       setChangedElsewhere(false);
     }
-  }, [current, openInfo?.baseline, openInfo?.token]);
+  }, [current, openInfo?.baseline, openInfo?.token, openInfo?.labelsSeen, viewedCount]);
 
   // Two tabs on one sequence share one draft. When the other tab rewrites or
   // removes it, the browser no longer holds this tab's boxes, so say so. This
@@ -115,7 +126,7 @@ export function SaveButton() {
     const sequenceId = selectedSequence.sequence_id;
     const { token, annotator: savedAs } = openInfo;
     const frames = savedFrames(selectedSequence);
-    const sent = JSON.stringify(frames);
+    const sent = boxesText(frames);
     const submittedAt = new Date().toISOString();
     const kept = draftKept;
 
@@ -130,7 +141,8 @@ export function SaveButton() {
           annotator: savedAs,
           opened_at: openInfo.openedAt,
           submitted_at: submittedAt,
-          pre_labels_shown: showPredictions,
+          // True if the model's boxes were on at any point, not just now.
+          pre_labels_shown: openInfo.labelsSeen || showPredictions,
         },
         frames,
       });
@@ -164,7 +176,7 @@ export function SaveButton() {
     // go. If something did, those changes stay as a draft that now sits on
     // top of the save that just landed.
     const draft = readDraft(sequenceId, savedAs);
-    if (draft && JSON.stringify(draft.frames) === sent) {
+    if (draft && boxesText(draft.frames) === sent) {
       clearDraft(sequenceId, savedAs);
     } else if (draft) {
       writeDraft({ ...draft, based_on: submittedAt });

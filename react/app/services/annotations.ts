@@ -110,10 +110,13 @@ export function withSavedAnnotations(sequence: Sequence, saved: { frames: SavedF
   return {
     ...sequence,
     frames: sequence.frames.map((frame) => {
-      const boxes = byFrame.get(frame.frame_index) ?? [];
+      const listed = byFrame.get(frame.frame_index);
+      const boxes = listed ?? [];
       const answered = new Set(boxes.map((box) => box.from_prediction));
       return {
         ...frame,
+        // A date the save lists was looked at, even if it has no boxes.
+        viewed: frame.viewed || listed !== undefined,
         annotations: boxes.map((box) => ({ ...box, type: "annotation", species: box.species ?? null })),
         predictions: frame.predictions.map((prediction) =>
           answered.has(prediction.prediction_id) ? { ...prediction, action: "reviewed" } : prediction
@@ -123,13 +126,17 @@ export function withSavedAnnotations(sequence: Sequence, saved: { frames: SavedF
   };
 }
 
-// Turns the viewer's boxes into the frames of a save. A box drawn by hand is
+// Turns the viewer's boxes into the frames of a save. Every date that was
+// looked at is listed, with an empty list when it has no boxes, so the lab can
+// tell "looked, nothing here" from "never looked". A box drawn by hand is
 // "added" whatever the viewer calls it, and one drawn and then rejected is
 // left out, since there's no model box behind it to say no to. Boxes get
-// clamped onto the image so a drag past the edge still passes the API's check.
+// trimmed to the image so a drag past the edge still passes the API's check,
+// and a box with no area left (a click, or one dragged off the photo) is
+// dropped, since the API would turn the whole save away for it.
 export function savedFrames(sequence: Sequence): SavedFrame[] {
   return sequence.frames
-    .filter((frame) => frame.annotations.length > 0)
+    .filter((frame) => frame.annotations.length > 0 || frame.viewed)
     .map((frame) => ({
       frame_index: frame.frame_index,
       annotations: frame.annotations
@@ -141,19 +148,40 @@ export function savedFrames(sequence: Sequence): SavedFrame[] {
           action: box.from_prediction === null ? "added" : box.action === "rejected" ? "rejected" : "accepted",
           label: box.label,
           species: box.species ?? null,
-          box_pct: clampToImage(box.box_pct),
+          box_pct: trimToImage(box.box_pct),
           note: box.note ?? "",
-        })),
+        }))
+        .filter((box) => hasArea(box.box_pct)),
     }));
 }
 
-function clampToImage(box: BoxPct): BoxPct {
-  const x = Math.min(Math.max(box.x, 0), 100);
-  const y = Math.min(Math.max(box.y, 0), 100);
+// The part of the save that says which boxes there are, as text. Two of these
+// being equal means nothing unsaved. Dates with no boxes are left out, so just
+// looking at a date doesn't count as an unsaved change. They still go out with
+// the next Save.
+export function boxesText(frames: SavedFrame[]): string {
+  return JSON.stringify(frames.filter((frame) => frame.annotations.length > 0));
+}
+
+// The smallest box, in percent of the image, worth keeping. Anything smaller
+// is a stray click, not a bird.
+export const MIN_BOX_PCT = 0.05;
+
+export function hasArea(box: BoxPct): boolean {
+  return box.width >= MIN_BOX_PCT && box.height >= MIN_BOX_PCT;
+}
+
+// Cuts a box down to the part that's on the image. A box hanging off an edge
+// loses the part that hangs off; it doesn't slide over.
+export function trimToImage(box: BoxPct): BoxPct {
+  const left = Math.min(Math.max(box.x, 0), 100);
+  const top = Math.min(Math.max(box.y, 0), 100);
+  const right = Math.min(Math.max(box.x + box.width, 0), 100);
+  const bottom = Math.min(Math.max(box.y + box.height, 0), 100);
   return {
-    x,
-    y,
-    width: Math.min(box.width, 100 - x),
-    height: Math.min(box.height, 100 - y),
+    x: left,
+    y: top,
+    width: Math.max(right - left, 0),
+    height: Math.max(bottom - top, 0),
   };
 }

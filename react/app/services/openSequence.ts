@@ -1,6 +1,6 @@
 import type { SavedAnnotations } from "~/types/annotation";
 import type { Sequence } from "~/types/sequence";
-import { ApiError, fetchSequence, flightDay, loadAnnotations, savedFrames, withSavedAnnotations } from "./annotations";
+import { ApiError, boxesText, fetchSequence, flightDay, loadAnnotations, savedFrames, withSavedAnnotations } from "./annotations";
 import { clearDraft, draftFits, readDraft, setDraftAside } from "./draft";
 
 // What the app keeps about the spot on screen, besides its boxes.
@@ -19,6 +19,10 @@ export interface OpenInfo {
   openedAt: string;
   // session.submitted_at of the save this work started from, or null.
   basedOn: string | null;
+  // Whether the model's boxes were on screen at any point in this work. Once
+  // true it stays true, so peeking at them and turning them back off before
+  // a save still records session.pre_labels_shown as true.
+  labelsSeen: boolean;
 
   // The rest is for telling the annotator what was loaded.
   // When the save on screen was made, or null when they have none here.
@@ -82,7 +86,7 @@ export async function openSequence(
   let baseline: string;
   try {
     fromDropbox = withSavedAnnotations(fresh, saved);
-    baseline = JSON.stringify(savedFrames(fromDropbox));
+    baseline = boxesText(savedFrames(fromDropbox));
   } catch {
     // The file isn't shaped like a save. That takes a hand-made or damaged
     // file, since the API checks every save it writes.
@@ -93,6 +97,7 @@ export async function openSequence(
   let sequence = fromDropbox;
   let openedAt = new Date().toISOString();
   let basedOn = savedAt;
+  let labelsSeen = false;
   let restoredFrom: string | null = null;
   let draftSetAside = false;
 
@@ -104,7 +109,7 @@ export async function openSequence(
     try {
       if (draftFits(draft, fresh)) {
         restored = withSavedAnnotations(fresh, draft);
-        restoredText = JSON.stringify(savedFrames(restored));
+        restoredText = boxesText(savedFrames(restored));
       }
     } catch {
       // Its insides aren't shaped like a save's frames (a hand-edited entry).
@@ -123,6 +128,7 @@ export async function openSequence(
       sequence = restored;
       openedAt = draft.opened_at;
       basedOn = draft.based_on ?? null;
+      labelsSeen = draft.pre_labels_shown === true;
       restoredFrom = draft.updated_at ?? draft.opened_at;
     }
   }
@@ -139,6 +145,7 @@ export async function openSequence(
         baseline,
         openedAt,
         basedOn,
+        labelsSeen,
         savedAt,
         restoredFrom,
         // The unsaved work started from a different save than the newest one.
