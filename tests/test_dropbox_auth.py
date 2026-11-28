@@ -1,5 +1,5 @@
 import json
-from unittest.mock import Mock
+from unittest.mock import ANY, Mock, call
 
 import pytest
 from dropbox import auth, oauth
@@ -7,6 +7,22 @@ from dropbox.exceptions import AuthError
 
 import app as api_app
 from dropbox_client import NotConnected
+
+
+ANNOTATIONS_URL = "/api/sequences/Joule_2026_7/annotations"
+SEQUENCE_PATH = "Joule_2026_7/sequence.json"
+SAVES_PATH = "Joule_2026_7/annotations"
+SAVED_FILENAME = "20261111T101000000000Z.json"
+SAVE = {
+    "schema_version": "0.2.0",
+    "sequence_id": "Joule_2026_7",
+    "session": {
+        "opened_at": "2026-11-11T10:00:00Z",
+        "submitted_at": "2026-11-11T10:10:00Z",
+        "pre_labels_shown": False,
+    },
+    "frames": [],
+}
 
 
 @pytest.mark.parametrize(
@@ -107,43 +123,51 @@ def test_dropbox_disconnect(client, monkeypatch):
     "method, url, helper_name, helper_args",
     [
         ("GET", "/api/sequences", "dbx_list_sequences", ()),
-        ("GET", "/api/sequences/Joule_2026_7", "read_json", ("Joule_2026_7/sequence.json",)),
+        ("GET", "/api/sequences/Joule_2026_7", "read_json", (SEQUENCE_PATH,)),
         (
             "GET", "/crops/Joule_2026_7/bird_1.jpg", "get_temporary_link",
             ("Joule_2026_7/crops/bird_1.jpg",),
         ),
-        (
-            "GET", "/api/sequences/Joule_2026_7/annotations", "read_json",
-            ("Joule_2026_7/sequence.json",),
-        ),
-        (
-            "POST", "/api/sequences/Joule_2026_7/annotations", "file_exists",
-            ("Joule_2026_7/sequence.json",),
-        ),
-        (
-            "POST", "/api/sequences/Joule_2026_7/annotations", "read_json",
-            ("Joule_2026_7/sequence.json",),
-        ),
+        ("GET", ANNOTATIONS_URL, "read_json", (SEQUENCE_PATH,)),
+        ("GET", ANNOTATIONS_URL, "list_files", (SAVES_PATH,)),
+        ("GET", ANNOTATIONS_URL, "read_json", (f"{SAVES_PATH}/{SAVED_FILENAME}",)),
+        ("POST", ANNOTATIONS_URL, "file_exists", (SEQUENCE_PATH,)),
+        ("POST", ANNOTATIONS_URL, "read_json", (SEQUENCE_PATH,)),
+        ("POST", ANNOTATIONS_URL, "write_json", (ANY, SAVE)),
     ],
-    ids=["list", "sequence", "crop", "load-annotations", "save-exists", "save-read"],
+    ids=[
+        "list", "sequence", "crop", "load-sequence", "load-list", "load-save",
+        "save-exists", "save-read", "save-write",
+    ],
 )
 def test_api_authentication_error(
-    client, monkeypatch, annotations_dir, error_type, method, url, helper_name, helper_args
+    client, monkeypatch, error_type, method, url, helper_name, helper_args
 ):
     if error_type is AuthError:
         error = AuthError("test-request", auth.AuthError.invalid_access_token)
     else:
         error = NotConnected()
+    sequence = {"sequence_id": "Joule_2026_7", "frames": []}
     monkeypatch.setattr(api_app, "file_exists", Mock(return_value=True))
+    monkeypatch.setattr(api_app, "read_json", Mock(return_value=sequence))
+    monkeypatch.setattr(api_app, "list_files", Mock(return_value=[SAVED_FILENAME]))
+    write_json = Mock()
+    monkeypatch.setattr(api_app, "write_json", write_json)
+
     helper = Mock(side_effect=error)
+    expected_calls = [call(*helper_args)]
+    if helper_name == "read_json" and helper_args == (f"{SAVES_PATH}/{SAVED_FILENAME}",):
+        helper.side_effect = [sequence, error]
+        expected_calls.insert(0, call(SEQUENCE_PATH))
     monkeypatch.setattr(api_app, helper_name, helper)
     reset_client = Mock()
     monkeypatch.setattr(api_app, "reset_client", reset_client)
 
-    response = client.open(url, method=method)
+    response = client.open(url, method=method, json=SAVE if method == "POST" else None)
 
     assert response.status_code == 401
     assert response.json == {"error": "dropbox_not_connected"}
-    helper.assert_called_once_with(*helper_args)
+    assert helper.call_args_list == expected_calls
     reset_client.assert_called_once_with()
-    assert not annotations_dir.exists()
+    if helper_name != "write_json":
+        write_json.assert_not_called()

@@ -14,13 +14,6 @@ with pytest.MonkeyPatch.context() as patch:
 
 
 @pytest.fixture(autouse=True)
-def annotations_dir(monkeypatch, tmp_path):
-    directory = tmp_path / "annotations"
-    monkeypatch.setattr(api_app, "ANNOTATIONS_DIR", directory)
-    return directory
-
-
-@pytest.fixture(autouse=True)
 def isolate_dropbox_state(monkeypatch, tmp_path):
     monkeypatch.setattr(dropbox_client, "_TOKEN_FILE", tmp_path / ".dropbox_token")
     monkeypatch.setattr(dropbox_client, "_dbx", None)
