@@ -1,7 +1,7 @@
 import json
 import os
+import re
 from datetime import datetime, timezone
-from pathlib import Path
 
 import dropbox
 from dropbox import oauth
@@ -13,6 +13,7 @@ from dropbox_client import (
     NotConnected,
     NotFound,
     list_sequences as dbx_list_sequences,
+    list_files,
     read_json,
     get_temporary_link,
     reset_client,
@@ -27,9 +28,8 @@ from naming import CROP_FILE, SEQUENCE_ID
 
 FRONTEND_ORIGIN = os.environ.get("FRONTEND_ORIGIN", "http://localhost:5173")
 
-# Saves go in annotations/ at the repo root, one level up from this file, so
-# the app finds it from any working directory.
-ANNOTATIONS_DIR = Path(__file__).resolve().parent.parent / "annotations"
+# Saves live on Dropbox at <sequence_id>/annotations/<timestamp>.json.
+SAVE_FILE = re.compile(r"\d{8}T\d{12}Z\.json")
 
 app = Flask(__name__)
 # Signs the session cookie that carries the OAuth CSRF token between /auth/dropbox and the callback.
@@ -207,13 +207,11 @@ def annotation_error(body, sequence):
 def latest_annotations(sequence_id):
     """Return the newest save for this sequence, or 204 when nobody has saved one."""
     load_sequence(sequence_id)
-    sequence_dir = ANNOTATIONS_DIR / sequence_id
     # Files are named by UTC timestamp, so sorting the names sorts by time.
-    saves = sorted(sequence_dir.glob("*.json")) if sequence_dir.is_dir() else []
+    saves = sorted(name for name in list_files(f"{sequence_id}/annotations") if SAVE_FILE.fullmatch(name))
     if not saves:
         return "", 204
-    with saves[-1].open(encoding="utf-8") as f:
-        return json.load(f)
+    return read_json(f"{sequence_id}/annotations/{saves[-1]}")
 
 
 @app.post("/api/sequences/<sequence_id>/annotations")
@@ -228,25 +226,10 @@ def save_annotations(sequence_id):
     if error:
         return jsonify({"error": error}), 400
 
-    sequence_dir = ANNOTATIONS_DIR / sequence_id
-    sequence_dir.mkdir(parents=True, exist_ok=True)
-
-    while True:
-        timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-        path = sequence_dir / f"{timestamp}.json"
-
-        try:
-            f = path.open("x", encoding="utf-8")
-        except FileExistsError:
-            continue
-
-        with f:
-            json.dump(annotation, f, indent=2)
-            f.write("\n")
-
-        break
-
-    return jsonify({"saved": path.name}), 201
+    # Each save is a new file next to the sequence's crops, so older saves stay.
+    name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ") + ".json"
+    write_json(f"{sequence_id}/annotations/{name}", annotation)
+    return jsonify({"saved": name}), 201
 
 
 @app.get("/crops/<sequence_id>/<filename>")

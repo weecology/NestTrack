@@ -1,24 +1,73 @@
-import { useEffect, useRef, useState } from "react";
-import type { Annotation, Frame, Prediction, Sequence } from "~/types/sequence";
-import { useCanvas } from "./useCanvas";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Annotation, Prediction } from "~/types/sequence";
+import { useCanvas } from "../../hooks/useCanvas";
 
 import { API_URL } from "~/config/api";
+import { useBox } from "~/hooks/useBox";
+import { Box } from "./box";
+import { useAnnotations } from "./contexts/useAnnotations";
+import { useSequence } from "./contexts/useSequence";
+import { useViewer } from "./contexts/useViewer";
+import { BOX_EDIT } from "~/config/settings";
 
-interface ViewerProps {
-  frame: Frame | null;
-  sequenceId : string;
-  placingAnnotation: boolean;
-  onPlaceAnnotation: (placeX: number, placeY: number) => void;
-}
+
+export function Viewer() {
+  const { selectedSequence, activeFrame } = useSequence();
+  const { viewerMode, focusLocation, showPredictions } = useViewer();
+  const { activeAnnotations, activePredictions } = useAnnotations();
+  const { editHandleScaleThreshold, borderMin, borderMax, borderScaleDirection, borderScaleFactor } = BOX_EDIT;
+
+  // Current frame
+  const frame = selectedSequence?.frames ? selectedSequence.frames[activeFrame] : null;
+
+  
+  // Canvas position and size
+  const [canvasScale, setCanvasScale] = useState<number>(1);
+  const [canvasPosition, setCanvasPosition] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const container = useRef<HTMLDivElement>(null);
 
 
-export function Viewer({frame, sequenceId, placingAnnotation, onPlaceAnnotation} : ViewerProps) {
-  // Pan and zoom hook
-  const { scale, reset, zoom, bind, bindStyle, canvasStyle } = useCanvas();
+  // Box manipulations
+  const [editTransform, setEditTransform] = useState<{ x: number; y: number } | null>(null);
+  const [editType, setEditType] = useState<"resize" | "move" | "add" | "select" | null>(null)
+  const boxCallbacks = useRef(new Map<string, () => void>());
+
+  // Box properties
+  const borderWidth = Math.min(
+    Math.max(
+      borderScaleDirection === "in" ? borderScaleFactor / canvasScale : borderScaleFactor * canvasScale, borderMin), borderMax);
+  const showEdit = canvasScale > editHandleScaleThreshold && viewerMode === "edit";
+
+
+  // Animation state for focusing and resetting
+  const [shouldAnimate, setShouldAnimate] = useState(false);
+
+
+  // Box transforms and edits
+  const box = useBox({
+    canvasScale, 
+    canvasPosition, 
+    editTransform, 
+    editType,
+    container
+  });
+  
+
+  // Canvas handler
+  const canvas = useCanvas({
+    setShouldAnimate,
+    canvasScale, setCanvasScale,
+    canvasPosition, setCanvasPosition,
+    editTransform, setEditTransform,
+    editType, setEditType,
+    boxCallbacks,
+    screenToImagePercent: box.screenToPercent,
+    applyTransform: box.applyTransform,
+  });
 
 
   // Save states for blurring and UI displaying when flipping
-  const [imageState, setImageState] = useState<{url: string | null; status: boolean | null;}>({url: null, status: false,});
+  const [imageState, setImageState] = useState<{url: string | null; status: boolean | null;}>({url: null, status: false});
 
   const lastImageLoaded = useRef(false);
   const currentUrlRef = useRef<string | null>(null);
@@ -29,179 +78,113 @@ export function Viewer({frame, sequenceId, placingAnnotation, onPlaceAnnotation}
   const showUI = imageStatus === true || (imageStatus === false && lastImageLoaded.current);
 
 
-
-  // Scaling for predictions and annotations
-  // to-do: make annotation display independent of canvas scale (make annotations not a child of the canvas)
-  const [imageSize, setImageSize] = useState({width: 0, height: 0});
-  const [containerSize, setContainerSize] = useState({width: 0, height: 0});
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  const imgScale = imageSize.width > 0 && imageSize.height > 0 ? Math.min(containerSize.width / imageSize.width, containerSize.height / imageSize.height) : 0;
-
-  const displayedWidth = imageSize.width * imgScale;
-  const displayedHeight = imageSize.height * imgScale;
-
-  const offsetX = (containerSize.width - displayedWidth) / 2;
-  const offsetY = (containerSize.height - displayedHeight) / 2;
-
-  const borderWidth = 3 / scale;
-
+  // Focuses the canvas to the center based on percentage image coordinates
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
+    if (!focusLocation) return;
 
-    const observer = new ResizeObserver(([entry]) => {
-      setContainerSize({
-        width: entry.contentRect.width,
-        height: entry.contentRect.height,
-      });
-    });
+    const coords = box.center(focusLocation);
 
-    observer.observe(container);
+    canvas.focus(coords.focusX, coords.focusY);
+    setShouldAnimate(true);
 
-    return () => observer.disconnect();
-  }, [sequenceId, frame]);
+  }, [focusLocation, canvas.focus]);
 
 
-
-  // Keyboard listener for up and down arrow key zooming
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      // Only these two keys, so the page doesn't scroll. Every other key
-      // (Tab, F5, Ctrl+F) keeps doing what the browser normally does.
-      if (event.key === "ArrowUp") {
-        event.preventDefault();
-        zoom(-1);
-      }
-      if (event.key === "ArrowDown") {
-        event.preventDefault();
-        zoom(1);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [zoom]);
-
-
-
+  
   return (
-    <div className="flex flex-col flex-1 justify-start gap-1 w-full h-full min-h-0 main-window">
+    <div className="flex flex-col flex-1 justify-start gap-1 w-full h-full min-h-32 main-window">
       {frame && imageUrl && imageStatus !== null ?
-        <div className="relative w-full h-full min-h-0">
-          <div className="flex w-full h-full min-h-0 object-center object-contain overflow-clip touch-none" style={showUI ? bindStyle : {}} {...bind}>
-            <div style={canvasStyle} className="w-full h-full" ref={containerRef}>
+        <div className="relative w-full h-full min-h-0 overflow-clip">
+          <div className="flex w-full h-full min-h-0 object-center object-contain overflow-clip"
+            ref={container}
+            style={showUI ? canvas.canvasStyle : {}} 
+            {...(showUI ? canvas.canvasBind : {})}
+          >
+            <div 
+              className="w-full h-full"
+              style={{transition: shouldAnimate ? "transform 0.2s ease-out" : "none", ...canvas.imageTranslate}} 
+              onTransitionEnd={() => setShouldAnimate(false)}>
               <img
-              src={imageUrl}
-              draggable={false}
-              className="w-full h-full object-center object-contain"
-              style={{filter: imageStatus ? "none" : "blur(10px)", display: showUI ? "" : "none"}}
-              onLoad={(event) => {
-                if (currentUrlRef.current !== imageUrl) return;
+                src={imageUrl}
+                draggable={false}
+                className="w-full h-full object-center object-contain"
+                style={{filter: imageStatus ? "none" : "blur(10px)", display: showUI ? "" : "none"}}
+                onLoad={(event) => {
+                  if (currentUrlRef.current !== imageUrl) return;
 
-                lastImageLoaded.current = true;
+                  lastImageLoaded.current = true;
 
-                setImageState({
-                  url: imageUrl,
-                  status: true,
-                });
+                  setImageState({
+                    url: imageUrl,
+                    status: true,
+                  });
 
-                setImageSize({
-                  width: event.currentTarget.naturalWidth,
-                  height: event.currentTarget.naturalHeight,
-                });
-              }}
-              onError={() => {
-                if (currentUrlRef.current !== imageUrl) return;
+                  box.setImageSize({
+                    width: event.currentTarget.naturalWidth,
+                    height: event.currentTarget.naturalHeight,
+                  });
+                }}
+                onError={() => {
+                  if (currentUrlRef.current !== imageUrl) return;
 
-                lastImageLoaded.current = false;
+                  lastImageLoaded.current = false;
 
-                setImageState({
-                  url: imageUrl,
-                  status: null,
-                });
-              }}
+                  setImageState({
+                    url: imageUrl,
+                    status: null,
+                  });
+                }}
               />
-              {imageStatus && frame.predictions && frame.predictions.map((prediction : Prediction) => {
-                const { x, y, width, height } = prediction.box_pct;
-                return (
-                  <div
-                    key={prediction.prediction_id}
-                    className="absolute border border-[#ef4444] cursor-pointer"
-                    style={{
-                      cursor: "pointer",
-                      borderWidth: borderWidth,
-                      left: offsetX + (x / 100) * displayedWidth,
-                      top: offsetY + (y / 100) * displayedHeight,
-                      width: (width / 100) * displayedWidth,
-                      height: (height / 100) * displayedHeight,
-                      opacity: borderWidth < 2.5 ? "0.7" : "1",
-                    }}
-                    title={`${prediction.label} (${(prediction.score * 100).toFixed(1)}%)`}
-                  />
-                );
-              })}
-              {/* Rejected boxes stay in the save but aren't drawn, since the annotator said no to them. */}
-              {imageStatus && frame.annotations && frame.annotations.filter((annotation : Annotation) => annotation.action !== "rejected").map((annotation : Annotation) => {
-                const { x, y, width, height } = annotation.box_pct;
-                return (
-                  <div
-                    key={annotation.annotation_id}
-                    className="absolute border border-[#e014c5] cursor-pointer"
-                    style={{
-                      borderWidth: borderWidth,
-                      left: offsetX + (x / 100) * displayedWidth,
-                      top: offsetY + (y / 100) * displayedHeight,
-                      width: (width / 100) * displayedWidth,
-                      height: (height / 100) * displayedHeight,
-                      opacity: borderWidth < 2.5 ? "0.5" : "1",
-                    }}
-                    title={`${annotation.note}`}
-                  />
-                );
-              })}
             </div>
+
+
+            {imageStatus && showPredictions && activePredictions.map((prediction: Prediction) => 
+              (<Box 
+                key={prediction.prediction_id} 
+                source={prediction} 
+                boxCallbacks={boxCallbacks} 
+                translateBox={box.percentToScreen} 
+                shouldAnimate={shouldAnimate} 
+                borderWidth={borderWidth}
+                showEdit={showEdit}
+              />)
+            )}
+
+
+            {imageStatus && activeAnnotations.map((annotation : Annotation) => 
+              (<Box 
+                key={annotation.annotation_id} 
+                source={annotation} 
+                boxCallbacks={boxCallbacks} 
+                translateBox={box.percentToScreen} 
+                shouldAnimate={shouldAnimate} 
+                borderWidth={borderWidth}
+                showEdit={showEdit}
+              />)
+            )}
+
+
+            {(editType === "add" || editType === "select") && editTransform && (
+              <div
+                className="absolute border-2 border-dashed border-blue-400 bg-blue-400/20 pointer-events-none"
+                style={{
+                  top: Math.min(
+                    canvas.interaction.current!.previewStart!.y,
+                    canvas.interaction.current!.previewStart!.y + editTransform.y
+                  ),
+                  left: Math.min(
+                    canvas.interaction.current!.previewStart!.x,
+                    canvas.interaction.current!.previewStart!.x + editTransform.x
+                  ),
+                  width: Math.abs(editTransform.x),
+                  height: Math.abs(editTransform.y),
+                            }}
+              />
+            )}
           </div>
-          {showUI &&
-          <div className="right-3 bottom-3 absolute flex flex-col gap-1.5">
-            <div className="flex flex-col gap-1.5 bg-[#141418] p-1 border border-[#282830] border-solid rounded-lg">
-              <button
-                className="flex flex-col justify-center items-center bg-[#1c1c22] hover:bg-[#26262e] border border-[#282830] border-solid rounded-md size-8 transition-colors shrink-0"
-                onClick={() => zoom(-1)}
-              >
-                <p className="font-['Inter:Bold'] font-bold text-[#f1f1f4] text-[20px]">+</p>
-              </button>
-              <button
-                className="flex flex-col justify-center items-center bg-[#1c1c22] hover:bg-[#26262e] border border-[#282830] border-solid rounded-md size-8 transition-colors shrink-0"
-                onClick={() => zoom(1)}
-              >
-                <p className="font-['Inter:Bold'] font-bold text-[#f1f1f4] text-[20px]">-</p>
-              </button>
-            </div>
-            <div className="flex flex-col gap-1.5 bg-[#141418] p-1 border border-[#282830] border-solid rounded-lg">
-              <button
-                className="flex flex-col justify-center items-center bg-[#1c1c22] hover:bg-[#26262e] border border-[#282830] border-solid rounded-md size-8 transition-colors shrink-0"
-                onClick={reset}
-              >
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                  <path
-                    d="M10 4.5
-                    A5.5 5.5 0 1 1 10 15.5
-                    A5.5 5.5 0 1 1 10 4.5
-                    M10 1.5V7
-                    M10 13V18.5
-                    M1.5 10H7
-                    M13 10H18.5"
-                    stroke="#f1f1f4"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </button>
-            </div>
-          </div>}
+
+          
+          {showUI && <CanvasNavigation zoom={canvas.zoom} reset={canvas.reset}/>}
         </div>
       :
       <div className="flex justify-center items-center h-full">
@@ -214,4 +197,49 @@ export function Viewer({frame, sequenceId, placingAnnotation, onPlaceAnnotation}
       }
     </div>
   );
+}
+
+
+
+// Buttons fixed on bottom right for zoom and reset
+function CanvasNavigation({zoom, reset}: {zoom: (direction: number) => void, reset: () => void}){
+  return (
+    <div className="right-3 bottom-3 absolute flex flex-col gap-1.5">
+      <div className="flex flex-col gap-1.5 bg-[#141418] p-1 border border-[#282830] border-solid rounded-lg">
+        <button
+          className="flex flex-col justify-center items-center size-8 shrink-0 large-select-button"
+          onClick={() => zoom(-1)}
+        >
+          <p className="font-['Inter:Bold'] font-bold text-[#f1f1f4] text-[20px]">+</p>
+        </button>
+        <button
+          className="flex flex-col justify-center items-center size-8 shrink-0 large-select-button"
+          onClick={() => zoom(1)}
+        >
+          <p className="font-['Inter:Bold'] font-bold text-[#f1f1f4] text-[20px]">-</p>
+        </button>
+      </div>
+      <div className="flex flex-col gap-1.5 bg-[#141418] p-1 border border-[#282830] border-solid rounded-lg">
+        <button
+          className="flex flex-col justify-center items-center size-8 shrink-0 large-select-button"
+          onClick={reset}
+        >
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path
+              d="M10 4.5
+              A5.5 5.5 0 1 1 10 15.5
+              A5.5 5.5 0 1 1 10 4.5
+              M10 1.5V7
+              M10 13V18.5
+              M1.5 10H7
+              M13 10H18.5"
+              stroke="#f1f1f4"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
+      </div>
+    </div>
+  )
 }

@@ -18,6 +18,22 @@ body {
   @apply bg-[#141418] border border-[#282830] border-solid rounded-lg select-none;
 }
 
+.large-select-button {
+  @apply bg-[#1c1c22] hover:bg-[#26262e] border-[#282830] border border-solid rounded-md cursor-pointer
+}
+
+.edit-handle {
+  @apply absolute z-10 flex items-center justify-center w-4 h-4 bg-[#727272] border-2 border-white
+}
+
+.input-class {
+  @apply bg-[#1c1c22] border border-[#282830] rounded-md px-2 py-1.5 text-xs text-[#f1f1f4] outline-none focus:border-[#626272] w-full
+}
+
+.label-class {
+  @apply text-[10px] uppercase font-medium text-[#626272]
+}
+
 @font-face {
   font-family: 'Cousine:Regular';
   font-style: normal;
