@@ -7,6 +7,7 @@ import { useViewer } from "~/components/annotator/contexts/useViewer";
 
 import { CANVAS_ZOOM } from "~/config/settings";
 import { newAnnId } from "~/services/annIds";
+import { hasArea } from "~/services/annotations";
 
 import { clampBox, intersects, type Point } from "~/services/canvasGeometry";
 
@@ -64,7 +65,7 @@ export const useCanvas = ({
 
   const { addAnnotations, updateAnnotations, activeFrame, selectedSequence } = useSequence();
 
-  const { viewerMode, setViewerMode } = useViewer();
+  const { viewerMode, setViewerMode, showPredictions } = useViewer();
 
   const { selectedAnnotations, selectedPredictions, setSelectedAnnotations, setSelectedPredictions, activeAnnotations, activePredictions } = useAnnotations();
 
@@ -308,6 +309,10 @@ export const useCanvas = ({
         height: Math.abs(endCoords.y - startCoords.y),
       });
 
+      // A click or a tiny drag isn't a box. Making one would put an invisible
+      // box in the save, and the API turns the whole save away for it.
+      if (!hasArea(box)) return;
+
       const annotation: Annotation = {
         type: "annotation",
         annotation_id: newAnnId(selectedSequence, activeFrame),
@@ -382,16 +387,17 @@ export const useCanvas = ({
         ann => intersects(ann.box_pct, selectionBox)
       );
 
-      const predictions = activePredictions.filter(
-        pred => intersects(pred.box_pct, selectionBox)
-      );
+      // Hidden model boxes can't be picked up. In a blind check they stay hidden.
+      const predictions = showPredictions
+        ? activePredictions.filter(pred => intersects(pred.box_pct, selectionBox))
+        : [];
 
       setSelectedAnnotations(annotations);
       setSelectedPredictions(predictions);
 
       if (annotations.length + predictions.length > 0) setViewerMode("edit");
     },
-    [selectedSequence, activeFrame, screenToImagePercent]
+    [selectedSequence, activeFrame, activeAnnotations, activePredictions, showPredictions, screenToImagePercent]
   );
 
 
@@ -461,6 +467,8 @@ export const useCanvas = ({
       setCanvasPosition,
       boxCallbacks,
       createAnnotation,
+      commitSelect,
+      commitTransform,
       selectedAnnotations,
       selectedPredictions,
       applyTransform,

@@ -4,6 +4,7 @@ import pytest
 
 import app as api_app
 from dropbox_client import NotFound
+from naming import annotator_slug
 
 
 def test_get_sequence(client, monkeypatch):
@@ -193,6 +194,22 @@ def test_bad_save_writes_nothing(client, monkeypatch):
     write_json.assert_not_called()
 
 
+def test_two_verdicts_on_one_model_box_writes_nothing(client, monkeypatch):
+    monkeypatch.setattr(api_app, "file_exists", Mock(return_value=True))
+    monkeypatch.setattr(api_app, "read_json", Mock(return_value=SEQUENCE))
+    write_json = Mock()
+    monkeypatch.setattr(api_app, "write_json", write_json)
+    accepted = SAVE["frames"][0]["annotations"][0]
+    rejected = {**accepted, "annotation_id": "ann-0-1", "action": "rejected"}
+    save = {**SAVE, "frames": [{"frame_index": 0, "annotations": [accepted, rejected]}]}
+
+    response = client.post("/api/sequences/Joule_2026_7/annotations", json=save)
+
+    assert response.status_code == 400
+    assert "pred-0-0 already has a verdict" in response.json["error"]
+    write_json.assert_not_called()
+
+
 def test_load_newest_save(client, monkeypatch):
     files = {
         "Joule_2026_7/sequence.json": SEQUENCE,
@@ -218,3 +235,197 @@ def test_load_with_no_saves(client, monkeypatch):
     response = client.get("/api/sequences/Joule_2026_7/annotations")
 
     assert response.status_code == 204
+
+
+# How a typed name gets cleaned. react/app/services/annotator.ts cleans names
+# the same way in the browser, and repeats these examples in a comment.
+@pytest.mark.parametrize(
+    "typed, cleaned",
+    [
+        ("Brier K", "brier-k"),
+        ("  brier   k ", "brier-k"),
+        ("BRIER_K", "brier-k"),
+        ("Sara H", "sara-h"),
+        ("Sarah", "sarah"),
+        ("José", "jose"),
+        ("O'Neil", "o-neil"),
+        ("../x", "x"),
+        ("a" * 40, "a" * 40),
+        ("", None),
+        ("   ", None),
+        ("!!!", None),
+        ("a" * 41, None),
+        (None, None),
+        (7, None),
+    ],
+)
+def test_annotator_slug(typed, cleaned):
+    assert annotator_slug(typed) == cleaned
+
+
+def test_named_save_goes_in_the_file_name(client, monkeypatch):
+    monkeypatch.setattr(api_app, "file_exists", Mock(return_value=True))
+    monkeypatch.setattr(api_app, "read_json", Mock(return_value=SEQUENCE))
+    write_json = Mock()
+    monkeypatch.setattr(api_app, "write_json", write_json)
+    save = {**SAVE, "session": {**SAVE["session"], "annotator": "Brier K"}}
+
+    response = client.post("/api/sequences/Joule_2026_7/annotations", json=save)
+
+    assert response.status_code == 201
+    name = response.json["saved"]
+    assert api_app.SAVE_FILE.fullmatch(name).group(1) == "brier-k"
+    # The file holds the save exactly as it was sent.
+    write_json.assert_called_once_with(f"Joule_2026_7/annotations/{name}", save)
+
+
+NAME_RULE = "session.annotator needs at least one letter or number, and 40 characters or less"
+
+
+@pytest.mark.parametrize(
+    "annotator, error",
+    [
+        ("", NAME_RULE),
+        ("!!!", NAME_RULE),
+        ("a" * 41, NAME_RULE),
+        (None, "session.annotator must be a string"),
+        (7, "session.annotator must be a string"),
+    ],
+    ids=["empty", "no-letters", "too-long", "null", "number"],
+)
+def test_save_with_a_bad_name_writes_nothing(client, monkeypatch, annotator, error):
+    monkeypatch.setattr(api_app, "file_exists", Mock(return_value=True))
+    monkeypatch.setattr(api_app, "read_json", Mock(return_value=SEQUENCE))
+    write_json = Mock()
+    monkeypatch.setattr(api_app, "write_json", write_json)
+    save = {**SAVE, "session": {**SAVE["session"], "annotator": annotator}}
+
+    response = client.post("/api/sequences/Joule_2026_7/annotations", json=save)
+
+    assert response.status_code == 400
+    assert response.json == {"error": error}
+    write_json.assert_not_called()
+
+
+# One spot with saves from two people, plus one from before saves had names.
+SAVES = {
+    "20261115T190000000000Z_brier-k.json": {"which": "brier older"},
+    "20261115T190400000000Z_brier-k.json": {"which": "brier newest"},
+    "20261115T190500000000Z_sarah.json": {"which": "sarah"},
+    "20261115T190600000000Z.json": {"which": "no name"},
+}
+
+
+# Files that are not saves, even though they sit in the folder and sort last.
+# The app never writes names like these, so they have to be skipped.
+NOT_SAVES = [
+    "notes.txt",
+    "20261115T190800000000Z_.json",
+    "20261115T190800000000Z_a--b.json",
+    "20261115T190800000000Z_a_b.json",
+    "20261115T190800000000Z_-a.json",
+]
+
+
+def stub_saves(monkeypatch, saves=SAVES):
+    """Stand in for the Dropbox folder: the sequence, these saves, and some stray files."""
+    files = {"Joule_2026_7/sequence.json": SEQUENCE}
+    files.update({f"Joule_2026_7/annotations/{name}": body for name, body in saves.items()})
+    monkeypatch.setattr(api_app, "read_json", lambda path: files[path])
+    list_files = Mock(return_value=[*saves, *NOT_SAVES])
+    monkeypatch.setattr(api_app, "list_files", list_files)
+    return list_files
+
+
+def test_save_without_a_name_has_no_name_in_the_file(client, monkeypatch):
+    monkeypatch.setattr(api_app, "file_exists", Mock(return_value=True))
+    monkeypatch.setattr(api_app, "read_json", Mock(return_value=SEQUENCE))
+    monkeypatch.setattr(api_app, "write_json", Mock())
+
+    response = client.post("/api/sequences/Joule_2026_7/annotations", json=SAVE)
+
+    # Just the timestamp, the way every save was named before saves had names.
+    assert api_app.SAVE_FILE.fullmatch(response.json["saved"]).group(1) is None
+
+
+@pytest.mark.parametrize("typed", ["brier-k", "Brier K", "BRIER  k"])
+def test_load_your_own_newest_save(client, monkeypatch, typed):
+    list_files = stub_saves(monkeypatch)
+
+    response = client.get("/api/sequences/Joule_2026_7/annotations", query_string={"annotator": typed})
+
+    assert response.status_code == 200
+    assert response.json == {"which": "brier newest"}
+    list_files.assert_called_once_with("Joule_2026_7/annotations")
+
+
+@pytest.mark.parametrize("typed", ["nobody", "brier", "k", "sara"])
+def test_load_with_no_save_of_yours(client, monkeypatch, typed):
+    # Part of someone else's name is not a match.
+    stub_saves(monkeypatch)
+
+    response = client.get("/api/sequences/Joule_2026_7/annotations", query_string={"annotator": typed})
+
+    assert response.status_code == 204
+
+
+def test_load_without_a_name_gets_the_newest_from_anyone(client, monkeypatch):
+    stub_saves(monkeypatch)
+
+    response = client.get("/api/sequences/Joule_2026_7/annotations")
+
+    assert response.status_code == 200
+    assert response.json == {"which": "no name"}
+
+
+def test_load_finds_a_hand_renamed_save(client, monkeypatch):
+    # Dropbox keeps the capitals someone typed when they renamed a file.
+    stub_saves(monkeypatch, {"20261115T190400000000Z_Brier-K.json": {"which": "renamed"}})
+
+    response = client.get("/api/sequences/Joule_2026_7/annotations", query_string={"annotator": "brier-k"})
+
+    assert response.status_code == 200
+    assert response.json == {"which": "renamed"}
+
+
+@pytest.mark.parametrize("typed", ["", "!!!", "a" * 41])
+def test_load_with_a_bad_name(client, monkeypatch, typed):
+    read_json = Mock(side_effect=AssertionError("A bad name must not access storage"))
+    monkeypatch.setattr(api_app, "read_json", read_json)
+
+    response = client.get("/api/sequences/Joule_2026_7/annotations", query_string={"annotator": typed})
+
+    assert response.status_code == 400
+    assert response.json == {"error": "annotator needs at least one letter or number, and 40 characters or less"}
+    read_json.assert_not_called()
+
+
+def test_list_annotators(client, monkeypatch):
+    list_files = stub_saves(monkeypatch, {**SAVES, "20261115T190700000000Z_Sarah.json": {}})
+
+    response = client.get("/api/sequences/Joule_2026_7/annotators")
+
+    assert response.status_code == 200
+    # Sorted, each name once, and the save with no name is left out.
+    assert response.json == ["brier-k", "sarah"]
+    list_files.assert_called_once_with("Joule_2026_7/annotations")
+
+
+def test_list_annotators_with_no_saves(client, monkeypatch):
+    # A sequence nobody has saved, or one that isn't there, is an empty folder listing.
+    monkeypatch.setattr(api_app, "list_files", Mock(return_value=[]))
+
+    response = client.get("/api/sequences/Joule_2026_7/annotators")
+
+    assert response.status_code == 200
+    assert response.json == []
+
+
+def test_list_annotators_invalid_sequence_id(client, monkeypatch):
+    list_files = Mock(side_effect=AssertionError("Invalid IDs must not access storage"))
+    monkeypatch.setattr(api_app, "list_files", list_files)
+
+    response = client.get("/api/sequences/invalid/annotators")
+
+    assert response.status_code == 404
+    list_files.assert_not_called()

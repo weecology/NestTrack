@@ -65,6 +65,10 @@ export interface Frame {
   };
   predictions: Prediction[];
   annotations: Annotation[];
+  // Set once this date's photo has loaded on screen, or when a save or draft
+  // already lists it. A save lists every date that was looked at, even with
+  // no boxes, which tells "looked, nothing here" apart from "never looked".
+  viewed?: boolean;
 }
 
 export interface Prediction {
