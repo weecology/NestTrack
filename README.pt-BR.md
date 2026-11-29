@@ -149,7 +149,7 @@ FLASK_SECRET_KEY=change_me
 
 | Chave | O que colocar | De onde vem |
 |---|---|---|
-| `DROPBOX_APP_KEY` | A chave do app do Dropbox | Peça ao Alvaro. Ele manda em particular |
+| `DROPBOX_APP_KEY` | A chave do app do Dropbox | No Dropbox App Console. Peça a quem administra o app do Dropbox |
 | `DROPBOX_APP_SECRET` | O segredo do app do Dropbox | Igual ao de cima |
 | `FLASK_SECRET_KEY` | Um texto aleatório e longo | Gere o seu, veja o 4c |
 | `DROPBOX_SCOPED_FOLDER` | Deixe como `Nest Track` | |
@@ -164,7 +164,7 @@ python -c "import secrets; print(secrets.token_hex(32))"
 
 Copie o texto que aparecer no lugar de `change_me`. Cada pessoa da equipe usa a sua. Ela assina o cookie que protege o login do Dropbox, então só precisa ser aleatória e privada.
 
-> Nunca cole o `api/.env` no Discord, num PR ou numa issue. Se algum segredo vazar, avise o Alvaro para ele ser trocado.
+> Nunca cole o `api/.env` em lugar público. Se algum segredo vazar, quem administra o app do Dropbox pode trocá-lo no App Console.
 
 ### Passo 5. Inicie a API
 
@@ -214,7 +214,7 @@ Deixe esse terminal aberto também.
 
 1. Acesse **http://localhost:5173/annotate**.
 2. A barra lateral mostra um botão azul **Connect Dropbox**. Clique nele.
-3. Abre uma janela pop-up na página de login do Dropbox. Entre com a **conta de Dropbox do NestTrack** (peça o login ao Alvaro). Não use o seu Dropbox pessoal.
+3. Abre uma janela pop-up na página de login do Dropbox. Entre com a **conta de Dropbox do NestTrack** (peça o login a quem a administra). Não use o seu Dropbox pessoal.
 4. Clique em **Allow** (ou **Permitir**, se o Dropbox estiver em português).
 5. O pop-up fecha sozinho. A barra lateral passa a mostrar **NestTrack Project** e a lista de sequências em **Sequences/sites**.
 
@@ -445,7 +445,7 @@ Mudanças não salvas que o app não consegue trazer de volta também vão para 
 
 Você só precisa disso para adicionar sequências **novas**. Para anotar no dia a dia, não.
 
-As imagens reais vêm da pasta de Dropbox do Henry, `Nest_track_CIS4301`, com uma pasta por local. Cada pasta de local tem `birds10/geotiffs/` e `birds30/geotiffs/`, com um GeoTIFF por data de voo, e ao lado de cada uma uma pasta `birds10_predicts/` ou `birds30_predicts/` com um CSV das caixas do modelo por data, além de um `summary.csv`. Estudantes não têm acesso ao Dropbox da UF, então há uma cópia no OneDrive da UF da Jolina, e o link está no Discord da equipe.
+As imagens reais vêm da pasta de Dropbox do Henry, `Nest_track_CIS4301`, com uma pasta por local. Cada pasta de local tem `birds10/geotiffs/` e `birds30/geotiffs/`, com um GeoTIFF por data de voo, e ao lado de cada uma uma pasta `birds10_predicts/` ou `birds30_predicts/` com um CSV das caixas do modelo por data, além de um `summary.csv`.
 
 1. Baixe um local e descompacte em `lab_data/` na raiz do repositório, para ficar, por exemplo, `lab_data/6thbridge/birds10/geotiffs/`.
 2. Confira se a sua API já conectou ao Dropbox pelo menos uma vez (passo 7). A importação usa a mesma conexão.
@@ -462,4 +462,4 @@ Cada execução converte os GeoTIFFs em JPEGs, envia para `<sequence_id>/crops/`
 
 ## Status
 
-Em desenvolvimento ativo. Navegar pelas sequências, a timeline, o armazenamento no Dropbox e a API de salvar e carregar anotações já funcionam. Os próximos passos são o editor de anotações e a hospedagem.
+Em uso nos levantamentos de aves do Everglades do laboratório Weecology. Dá para percorrer as datas de voo de um ponto, conferir e corrigir as caixas do modelo, adicionar as suas, e salvar e carregar o trabalho no Dropbox, com os salvamentos de cada anotador guardados sob o próprio nome. Roda como um único programa que o laboratório hospeda no próprio servidor.

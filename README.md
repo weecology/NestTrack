@@ -149,7 +149,7 @@ FLASK_SECRET_KEY=change_me
 
 | Key | What to put | Where it comes from |
 |---|---|---|
-| `DROPBOX_APP_KEY` | The Dropbox app's key | Ask Alvaro. He'll send it privately |
+| `DROPBOX_APP_KEY` | The Dropbox app's key | From the Dropbox App Console. Ask whoever owns the Dropbox app |
 | `DROPBOX_APP_SECRET` | The Dropbox app's secret | Same as above |
 | `FLASK_SECRET_KEY` | A long random string | Generate your own, see 4c |
 | `DROPBOX_SCOPED_FOLDER` | Leave as `Nest Track` | |
@@ -164,7 +164,7 @@ python -c "import secrets; print(secrets.token_hex(32))"
 
 Copy the printed string over `change_me`. Every teammate uses their own. It signs the cookie that protects the Dropbox login, so it just has to be random and private.
 
-> Never paste `api/.env` into Discord, a PR, or an issue. If a secret leaks, tell Alvaro so it can be rotated.
+> Never paste `api/.env` anywhere public. If a secret leaks, whoever owns the Dropbox app can rotate it in the App Console.
 
 ### Step 5. Start the API
 
@@ -214,7 +214,7 @@ Leave this terminal open too.
 
 1. Go to **http://localhost:5173/annotate**.
 2. The sidebar shows a blue **Connect Dropbox** button. Click it.
-3. A popup opens on Dropbox's sign-in page. Sign in with the **NestTrack Dropbox account** (ask Alvaro for the login). Don't use your personal Dropbox.
+3. A popup opens on Dropbox's sign-in page. Sign in with the **NestTrack Dropbox account** (ask whoever owns it for the login). Don't use your personal Dropbox.
 4. Click **Allow**.
 5. The popup closes by itself. The sidebar now shows **NestTrack Project** and the list of sequences under **Sequences/sites**.
 
@@ -445,7 +445,7 @@ Unsaved changes the app can't put back get set aside the same way, say because t
 
 You only need this to add **new** sequences. Everyday annotating doesn't.
 
-The real images come from Henry's Dropbox folder `Nest_track_CIS4301`, one folder per site. Each site folder has `birds10/geotiffs/` and `birds30/geotiffs/` with one GeoTIFF per flight date, and next to each a `birds10_predicts/` or `birds30_predicts/` folder with one CSV of the model's boxes per date plus a `summary.csv`. Students can't get UF Dropbox, so there's a copy on Jolina's UF OneDrive, and the link is in the team Discord.
+The real images come from Henry's Dropbox folder `Nest_track_CIS4301`, one folder per site. Each site folder has `birds10/geotiffs/` and `birds30/geotiffs/` with one GeoTIFF per flight date, and next to each a `birds10_predicts/` or `birds30_predicts/` folder with one CSV of the model's boxes per date plus a `summary.csv`.
 
 1. Download a site and unzip it into `lab_data/` at the repo root, so you have e.g. `lab_data/6thbridge/birds10/geotiffs/`.
 2. Make sure your API has connected to Dropbox at least once (Step 7). The import uses the same connection.
@@ -462,4 +462,4 @@ Each run converts the GeoTIFFs to JPEGs, uploads them to `<sequence_id>/crops/` 
 
 ## Status
 
-In active development. Browsing sequences, the timeline, Dropbox storage, and the annotation save and load API work. The annotation editor and hosting are next.
+In use for the Weecology lab's Everglades bird surveys. You can step through a spot's flight dates, check and fix the model's boxes, add your own, and save and load your work from Dropbox, with each annotator's saves kept under their own name. It runs as one program the lab hosts on its own server.
