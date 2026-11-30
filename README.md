@@ -99,6 +99,13 @@ source api/venv/bin/activate
 
 Your prompt now starts with `(venv)`. That's how you know it's active.
 
+> **Prefer Conda?** Instead of the venv in 3a and 3b, make and activate a Conda environment, then carry on with 3c the same way:
+> ```bash
+> conda create -n nesttrack python=3.12 -y
+> conda activate nesttrack
+> ```
+> The `pip install` steps in 3c work the same inside it.
+
 > **Windows: "running scripts is disabled on this system"?** Run this once, then try activating again:
 > ```powershell
 > Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
