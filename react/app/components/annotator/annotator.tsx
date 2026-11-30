@@ -11,7 +11,7 @@ import { SaveButton } from "./save-button";
 
 export function Annotator() {
   // Current state of the entire sequence, including annotations and predictions
-  const { selectedSequence, setActiveFrame, setSelectedFrames } = useSequence();
+  const { selectedSequence, setActiveFrame, setSelectedFrames, openStatus } = useSequence();
   const { showPredictions, setShowPredictions } = useViewer();
 
 
@@ -19,6 +19,25 @@ export function Annotator() {
   // Panel toggles to give the image more room
   const [showSequences, setShowSequences] = useState(true);
   const [showTimeline, setShowTimeline] = useState(true);
+
+
+  // What to say while no sequence is on screen. After a refresh or from a
+  // pasted link the page knows which one it is opening, so it says so
+  // instead of looking empty.
+  const waiting =
+    openStatus.kind === "opening" ? `Opening ${openStatus.id}...`
+    : openStatus.kind === "need-name" ? `Set your name to open ${openStatus.id}`
+    : openStatus.kind === "need-dropbox" ? `Connect Dropbox to open ${openStatus.id}`
+    : openStatus.kind === "failed" ? openStatus.message
+    : "No sequence selected";
+
+  // The name box and the Connect button live in the Sequences panel, so
+  // bring it back when one of them is what the page is waiting on.
+  useEffect(() => {
+    if (openStatus.kind === "need-name" || openStatus.kind === "need-dropbox") {
+      setShowSequences(true);
+    }
+  }, [openStatus.kind]);
 
 
   // Keyboard controls for flipping through frames
@@ -60,11 +79,14 @@ export function Annotator() {
 
   return (
     <div className="flex flex-row w-screen h-screen overflow-clip select-none">
-      {showSequences && <Selector/>}
+      {/* Hidden, not removed: the panel is what opens the sequence in the link. */}
+      <Selector hidden={!showSequences}/>
       <div className="flex flex-col gap-4 p-4 w-full min-w-0 h-screen">
         <div className="flex flex-row justify-between items-center gap-4">
           <p className="font-['Inter:Medium'] font-medium text-[#f1f1f4] text-[16px] whitespace-nowrap">
-            {selectedSequence ? `Sequence: ${selectedSequence.sequence_id}` : "No sequence selected"}
+            {selectedSequence ? `Sequence: ${selectedSequence.sequence_id}`
+              : openStatus.kind === "opening" ? `Opening ${openStatus.id}...`
+              : "No sequence selected"}
           </p>
           <div className="flex flex-row gap-1.5">
             <ModePicker label="Edit" mode="edit"/>
@@ -85,8 +107,8 @@ export function Annotator() {
         </>
         :
         <div className="flex justify-center items-center w-full h-full main-window">
-          <p className="text-[#626272] text-[16px]">
-            No sequence selected
+          <p className="px-4 text-[16px] text-center" style={{ color: openStatus.kind === "failed" ? "#f87171" : "#626272" }}>
+            {waiting}
           </p>
         </div>
         }

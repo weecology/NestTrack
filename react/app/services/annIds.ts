@@ -26,13 +26,21 @@ export const newAnnId = (sequence: Sequence | null, activeFrame: number) => {
   return `ann-${activeFrame}-${id}`;
 }
 
+// Turns model boxes into the annotator's answers to them. A model box gets one
+// answer at most: one that's already answered is skipped, so pressing Enter or
+// Delete twice can't save two verdicts on the same box.
 export const predToAnn = (predictions: Prediction[], action: string, sequence: Sequence | null, activeFrame: number) => {
 
   const existing = existingIds(sequence, activeFrame);
-  
+  const answered = new Set(
+    (sequence?.frames[activeFrame]?.annotations ?? []).map(ann => ann.from_prediction)
+  );
+
   const anns: Annotation[] = [];
   let id = 0;
   for (const pred of predictions){
+    if (pred.action === "reviewed" || answered.has(pred.prediction_id)) continue;
+    answered.add(pred.prediction_id);
     pred.action = "reviewed";
     while (existing.has(id)){
       id++;
