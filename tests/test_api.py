@@ -194,6 +194,30 @@ def test_bad_save_writes_nothing(client, monkeypatch):
     write_json.assert_not_called()
 
 
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"label": []},
+        {"action": {}},
+        {"from_prediction": []},
+        {"box_pct": {"x": float("nan"), "y": 10, "width": 5, "height": 5}},
+    ],
+    ids=["label-list", "action-object", "from-prediction-list", "nan-coordinate"],
+)
+def test_bad_box_writes_nothing(client, monkeypatch, changes):
+    monkeypatch.setattr(api_app, "file_exists", Mock(return_value=True))
+    monkeypatch.setattr(api_app, "read_json", Mock(return_value=SEQUENCE))
+    write_json = Mock()
+    monkeypatch.setattr(api_app, "write_json", write_json)
+    box = {**SAVE["frames"][0]["annotations"][0], **changes}
+    save = {**SAVE, "frames": [{"frame_index": 0, "annotations": [box]}]}
+
+    response = client.post("/api/sequences/Joule_2026_7/annotations", json=save)
+
+    assert response.status_code == 400
+    write_json.assert_not_called()
+
+
 def test_two_verdicts_on_one_model_box_writes_nothing(client, monkeypatch):
     monkeypatch.setattr(api_app, "file_exists", Mock(return_value=True))
     monkeypatch.setattr(api_app, "read_json", Mock(return_value=SEQUENCE))
