@@ -119,7 +119,10 @@ export function Timeline(){
   return (
       <div className="flex flex-col justify-between gap-1 p-2.5 w-full min-w-0 h-32 shrink-0 main-window" onClick={() => {if (setSelectedFrames.length > 0) setSelectedFrames([]);}}>
         <div className="flex justify-between items-center pb-1 min-w-0 h-5 overflow-x-clip">
-          <p className="w-0 min-w-0 font-['Inter:Bold'] font-bold text-[#626272] text-[11px] uppercase">
+          <p
+            className="w-0 min-w-0 font-['Inter:Bold'] font-bold text-[#626272] text-[11px] uppercase"
+            title="← / → previous and next date, Home / End for first and last"
+          >
             Timeline
           </p>
           <div className="flex flex-row-reverse items-center gap-3 w-0 shrink-0">
@@ -138,6 +141,7 @@ export function Timeline(){
             { selectedFrames.length > 0 &&
             <button
               onClick={() => setSelectedFrames([])}
+              title="Clear selected dates (Esc)"
               className={`flex items-center gap-1 bg-[#282830] hover:bg-[#32323e] px-2 py-0.75 rounded-[5px] transition-colors shrink-0
                 ${selectedFrames.length > 0 ? "visible" : "invisible pointer-events-none"}`
               }
@@ -160,6 +164,7 @@ export function Timeline(){
         <div className="flex items-center gap-1.5 w-full min-w-0 h-full">
           <button
             className="flex justify-center items-center bg-[#1c1c22] hover:bg-[#26262e] border border-[#282830] border-solid rounded-md size-7 transition-colors shrink-0"
+            title="Previous date (←)"
             onClick={() => {incrementFrame(-1);}}
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
@@ -193,6 +198,7 @@ export function Timeline(){
                 <button
                   key={index}
                   className="flex flex-col justify-center items-center gap-2 min-w-12 h-full cursor-pointer shrink-0"
+                  title={`${frame.flight_date_short} · Ctrl-click to pick individual dates, Shift-click for a range`}
                   onClick={(e) => {e.stopPropagation(); clickFrame(index);}}
                   onMouseDown={(event) => event.preventDefault()}
                   onMouseEnter={() => setHoveredBar(index)}
@@ -243,6 +249,7 @@ export function Timeline(){
           </div>
           <button
             className="flex justify-center items-center bg-[#1c1c22] hover:bg-[#26262e] border border-[#282830] border-solid rounded-md size-7 transition-colors shrink-0"
+            title="Next date (→)"
             onClick={() => incrementFrame(1)}
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none">

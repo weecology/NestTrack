@@ -377,11 +377,17 @@ export function BoxList(){
             </button>
           ))}
         </div>
-        {viewFilter === "selected" && 
+        {viewFilter === "selected" &&
           <p className="font-['Inter:Regular'] text-[#626272] text-[10px] text-center">
             Showing from selected dates
           </p>
         }
+        <p
+          className="font-['Inter:Regular'] text-[#626272] text-[10px] leading-relaxed"
+          title="Keyboard shortcuts for the selected box"
+        >
+          ↑ ↓ move · Enter approve · Del reject · Esc deselect
+        </p>
       </div>
 
     <div className="bg-[#282830] w-full h-px shrink-0" />
