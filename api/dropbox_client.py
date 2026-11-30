@@ -13,7 +13,7 @@ _APP_KEY = os.environ["DROPBOX_APP_KEY"]
 _APP_SECRET = os.environ["DROPBOX_APP_SECRET"]
 _REDIRECT_URI = os.environ.get("DROPBOX_REDIRECT_URI", "http://localhost:5000/auth/dropbox/callback")
 _ROOT = "/" + os.environ.get("DROPBOX_SCOPED_FOLDER", "Nest Track")
-_TOKEN_FILE = Path(__file__).resolve().parent / ".dropbox_token"
+_TOKEN_FILE = Path(os.environ.get("DROPBOX_TOKEN_FILE") or Path(__file__).resolve().parent / ".dropbox_token")
 
 _dbx = None
 

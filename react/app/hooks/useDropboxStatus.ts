@@ -6,7 +6,8 @@ export interface DropboxAccount {
   email: string;
 }
 
-const API_ORIGIN = new URL(API_URL).origin;
+// Same-origin in production (API_URL is empty), so fall back to the page's origin.
+const API_ORIGIN = new URL(API_URL || window.location.origin).origin;
 
 export function useDropboxStatus() {
   const [account, setAccount] = useState<DropboxAccount | null>(null);

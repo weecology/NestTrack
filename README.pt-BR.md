@@ -107,10 +107,11 @@ O prompt agora começa com `(venv)`. É assim que você sabe que ele está ativo
 **3c. Instale os pacotes.**
 
 ```bash
-pip install -r api/requirements.txt
+pip install -r api/requirements-dev.txt
+pip install -r api/requirements-import.txt
 ```
 
-Isso instala o Flask, o SDK do Dropbox, o pytest e as bibliotecas usadas na importação dos dados do laboratório (rasterio, Pillow). Na primeira vez leva um ou dois minutos.
+A primeira linha instala o Flask, o SDK do Dropbox e o pytest. A segunda instala as bibliotecas usadas na importação dos dados do laboratório (rasterio, Pillow). Na primeira vez leva um ou dois minutos.
 
 **3d. Confira se funcionou.**
 
@@ -271,11 +272,32 @@ Para parar qualquer um dos servidores, aperte **Ctrl+C** no terminal dele.
 As mudanças dos colegas podem adicionar pacotes. Depois de um `git pull`, rode as duas instalações de novo. Se nada mudou, elas terminam rápido.
 
 ```bash
-pip install -r api/requirements.txt      # venv ativo, na raiz do repositório
+pip install -r api/requirements-dev.txt -r api/requirements-import.txt   # venv ativo, na raiz do repositório
 cd react && npm install
 ```
 
 Compare também o `api/.env.example` com o seu `api/.env`. Se o modelo ganhou uma chave nova, adicione no seu.
+
+## Rodando num servidor
+
+Num servidor ele roda como um único processo: o Flask serve a página pronta e a API juntas, então não há um segundo servidor nem Node para rodar.
+
+A página pronta fica versionada em `react/build/client`, então um clone novo já vem com ela. Você só reconstrói quando o front-end muda (precisa do Node, veja o passo 1):
+
+```bash
+cd react
+npm install
+npm run build
+```
+
+Configure o `api/.env` como no passo 4, mais as chaves só de servidor no fim do `api/.env.example`: `NESTTRACK_PASSWORD` para o login compartilhado, e `FRONTEND_ORIGIN` e `DROPBOX_REDIRECT_URI` apontando para o endereço do próprio servidor. Depois, dentro de `api/`:
+
+```bash
+pip install -r requirements.txt
+python serve.py
+```
+
+Ele escuta na porta 8000 (mude com `PORT`). Todo mundo entra uma vez com a senha compartilhada. Atrás de https com nginx ou Apache, defina também `SECURE_COOKIES=1` e `TRUST_PROXY=1` para que os logins e o redirecionamento do Dropbox usem o endereço real.
 
 ## Rodando os testes
 
@@ -300,7 +322,7 @@ npm run typecheck
 |---|---|---|
 | `Node v22.x detected. react-router requires a Node version greater than 22.22.0` | O Node está antigo demais | `nvm install 22`, depois `nvm use 22`, depois reabra o terminal |
 | `Cannot GET /` em localhost:5173 | O servidor de desenvolvimento não terminou de iniciar, comum logo depois de trocar a versão do Node | Aperte Ctrl+C no terminal do React e rode `npm run dev` de novo |
-| `ModuleNotFoundError: No module named 'flask'` (ou `dropbox`, `rasterio`, `pytest`...) | O venv não está ativo, ou faltam pacotes | Ative o venv (passo 3b) e rode `pip install -r api/requirements.txt` |
+| `ModuleNotFoundError: No module named 'flask'` (ou `dropbox`, `rasterio`, `pytest`...) | O venv não está ativo, ou faltam pacotes | Ative o venv (passo 3b) e rode `pip install -r api/requirements-dev.txt` |
 | `KeyError: 'DROPBOX_APP_KEY'` ou `KeyError: 'FLASK_SECRET_KEY'` ao iniciar a API | O `api/.env` não existe ou essa chave está vazia | Faça o passo 4. Confira se o arquivo é `api/.env` e não `api/.env.txt` |
 | `py` / `python` não é reconhecido (Windows) | O Python não está no `PATH` | Reinstale o Python com "Add python.exe to PATH" marcado, ou use o caminho completo, por exemplo `$env:LOCALAPPDATA\Programs\Python\Python312\python.exe` |
 | `running scripts is disabled on this system` ao ativar o venv | Política de execução do PowerShell | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
