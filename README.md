@@ -149,7 +149,7 @@ FLASK_SECRET_KEY=change_me
 
 | Key | What to put | Where it comes from |
 |---|---|---|
-| `DROPBOX_APP_KEY` | The Dropbox app's key | Ask Alvaro. He'll send it privately |
+| `DROPBOX_APP_KEY` | The Dropbox app's key | From the Dropbox App Console. Ask whoever owns the Dropbox app |
 | `DROPBOX_APP_SECRET` | The Dropbox app's secret | Same as above |
 | `FLASK_SECRET_KEY` | A long random string | Generate your own, see 4c |
 | `DROPBOX_SCOPED_FOLDER` | Leave as `Nest Track` | |
@@ -164,7 +164,7 @@ python -c "import secrets; print(secrets.token_hex(32))"
 
 Copy the printed string over `change_me`. Every teammate uses their own. It signs the cookie that protects the Dropbox login, so it just has to be random and private.
 
-> Never paste `api/.env` into Discord, a PR, or an issue. If a secret leaks, tell Alvaro so it can be rotated.
+> Never paste `api/.env` anywhere public. If a secret leaks, whoever owns the Dropbox app can rotate it in the App Console.
 
 ### Step 5. Start the API
 
@@ -214,15 +214,19 @@ Leave this terminal open too.
 
 1. Go to **http://localhost:5173/annotate**.
 2. The sidebar shows a blue **Connect Dropbox** button. Click it.
-3. A popup opens on Dropbox's sign-in page. Sign in with the **NestTrack Dropbox account** (ask Alvaro for the login). Don't use your personal Dropbox.
+3. A popup opens on Dropbox's sign-in page. Sign in with the **NestTrack Dropbox account** (ask whoever owns it for the login). Don't use your personal Dropbox.
 4. Click **Allow**.
 5. The popup closes by itself. The sidebar now shows **NestTrack Project** and the list of sequences under **Sequences/sites**.
 
 You only do this once per machine. The connection survives restarts.
 
+Then type your name in the **Your name** box under the Dropbox card and click **Set name**. It goes on every save you make, and your own saves are the ones that open, so use the same name every time. The browser remembers it.
+
 ### Step 8. Use it
 
 - Click a sequence in the sidebar, like `6thBridge_2023_10`. The image for its first flight date opens, with the **Timeline** of every date along the bottom.
+- **Keep your place**: the address bar tracks the sequence and date, like `/annotate?sequence=6thBridge_2023_10&date=2023-02-17`. A refresh or a pasted link lands on the same photo, and the browser's **Back** button goes to the sequence you had open before.
+- **Save**: your changes stay in the browser while you work, so a refresh or a crash doesn't lose them. They only get to Dropbox when you click **Save**. A sequence with unsaved changes has an orange dot in the sidebar, and **Discard** goes back to your last save.
 - **Change dates**: click a date in the timeline, use the **‹** / **›** buttons at its ends, or press **←** / **→**. **Home** and **End** jump to the first and last date.
 - **Select several dates**: **Shift**-click selects a range, **Ctrl**-click adds or removes one date. The **×** chip at the top of the timeline clears the selection.
 - **Zoom and pan**: scroll or use the **+** / **−** buttons (or **↑** / **↓**) to zoom, and drag to pan. The crosshair button under them recenters the image.
@@ -281,7 +285,7 @@ The API tests are in `tests/`. They fake Dropbox, so they don't need a connectio
 python -m pytest
 ```
 
-You should see every test pass, like `18 passed`.
+You should see every test pass, like `60 passed`.
 
 To check the frontend's TypeScript:
 
@@ -308,6 +312,8 @@ npm run typecheck
 | `Address already in use` / port 5000 or 5173 busy | An old server is still running | Ctrl+C it in its terminal. On macOS, AirPlay Receiver uses port 5000: turn it off in System Settings, General, AirDrop & Handoff |
 | Can't delete or recreate `api/venv` on Windows ("access denied") | The API is still running and holding files open | Stop it with Ctrl+C first |
 | `curl` in PowerShell behaves strangely | PowerShell's `curl` is an alias for `Invoke-WebRequest` | Use `curl.exe` instead |
+| A sequence opens with only the model's boxes, but you saved it before | Your name is spelled differently than when you saved, or the save is from before saves had names | Check the name under **Annotating as**. The card lists the names that have saves on that sequence. See "Names" under "Saved annotations" |
+| Your unsaved changes didn't come back | They're kept in one browser, under one name, at one address | Use the same browser and computer, the same name, and the same address (`localhost:5173`, not `127.0.0.1:5173`). A private window forgets them when it closes, and clearing the browser's site data deletes them |
 
 ---
 
@@ -335,7 +341,7 @@ Nest Track/                     # DROPBOX_SCOPED_FOLDER
 │   ├── crops/                  # one JPEG per flight date
 │   │   └── 6thBridge_02_17_2023__same_area.jpg
 │   └── annotations/            # one file per save, made on the first save
-│       └── 20261115T235124683000Z.json
+│       └── 20261115T235124683000Z_brier-k.json   # when it was saved, and whose it is
 ├── 6thBridge_2023_30/
 │   └── ...
 └── _raw/                       # raw lab data; folders starting with _ are ignored by the API
@@ -347,14 +353,17 @@ The API never sends images through Flask. `/crops/<sequence_id>/<file>.jpg` redi
 
 ## Saved annotations
 
-What the annotator saves is kept apart from what they start with. `GET /api/sequences/<id>` only ever sends the frames and the model's boxes. The annotator's work goes through two routes:
+What the annotator saves is kept apart from what they start with. `GET /api/sequences/<id>` only ever sends the frames and the model's boxes. The annotator's work goes through three routes:
 
-- `POST /api/sequences/<id>/annotations` takes one save and writes it to Dropbox at `<id>/annotations/<utc timestamp>.json`. Every post makes a new file, so two people doing the same spot never overwrite each other. A save that doesn't fit the shape below gets a 400 with an `error` saying what's wrong.
-- `GET /api/sequences/<id>/annotations` sends back the newest of those files, or a 204 with no body when nobody has saved one yet.
+- `POST /api/sequences/<id>/annotations` takes one save and writes it to Dropbox at `<id>/annotations/<utc timestamp>_<name>.json`. The name is the save's `session.annotator`, cleaned up (see "Names" below). Every post makes a new file, so two people doing the same spot never overwrite each other. A save that doesn't fit the shape below gets a 400 with an `error` saying what's wrong.
+- `GET /api/sequences/<id>/annotations?annotator=<name>` sends back that person's newest save, or a 204 with no body when they don't have one. Leave `?annotator=` off and it sends the newest save from anyone.
+- `GET /api/sequences/<id>/annotators` lists the names that have saves on that sequence.
 
 Saves go to Dropbox, next to the sequence's crops (see "Dropbox layout" above), so everyone sees the same saves no matter whose laptop runs the API. Nothing gets written locally. `data/examples/6thBridge_2023_10.annotation.json` is a complete example of a save.
 
-In the app, **Save** sends the boxes on screen as a new save and says whether it worked. **Model boxes** turns the model's boxes on and off (on by default), and the save records which as `pre_labels_shown`. Opening a sequence loads its newest save. If you try to leave the page or open another sequence with unsaved edits, it asks first.
+In the app, **Save** sends the boxes on screen as a new save under your name and says whether it worked. **Model boxes** turns the model's boxes on and off (on by default). While they're off, the arrow keys, Enter, Delete, and **Select** can't reach them either. The save records `pre_labels_shown` as true if the boxes were on at any point since you opened the spot, so peeking and turning them back off before saving still counts. The switch stays how you left it until you close the tab, so a refresh in the middle of a blind check doesn't turn the boxes back on.
+
+Opening a sequence loads your own newest save. Nobody else's save ever opens for you, so two people can do the same spot without seeing each other's work. If you don't have a save there, you start from the model's boxes, and the card under your name lists whose saves exist.
 
 A save looks like this:
 
@@ -363,7 +372,7 @@ A save looks like this:
   "schema_version": "0.2.0",
   "sequence_id": "6thBridge_2023_10",
   "session": {
-    "annotator": "briar",
+    "annotator": "brier-k",
     "opened_at": "2026-10-21T19:00:00Z",
     "submitted_at": "2026-10-21T19:04:30Z",
     "pre_labels_shown": true
@@ -388,13 +397,13 @@ A save looks like this:
 ```
 
 - `sequence_id` has to match the url.
-- `session` says who did it and when. `opened_at` and `submitted_at` are ISO 8601 in UTC, so we can compare against the lab's per-photo times. `pre_labels_shown` is whether the model's boxes were on screen. Blind validation runs with them off. `annotator` is optional, since there are no accounts.
-- `frames` has one entry per flight date the annotator touched, keyed by the sequence file's `frame_index`. Leave a date out if they never looked at it. An empty `annotations` list means they looked and there was nothing to mark.
+- `session` says who did it and when. `opened_at` and `submitted_at` are ISO 8601 in UTC, so we can compare against the lab's per-photo times. `opened_at` is when this piece of work was started. It survives a refresh, so the gap up to `submitted_at` can include breaks. `pre_labels_shown` is whether the model's boxes were on screen at any point in this work, not just at the moment of saving. Blind validation runs with them off the whole time. `annotator` is who made the save. The app always sends it. The API still takes a save without one, so a script doesn't need a name, and that save's file is just `<utc timestamp>.json`.
+- `frames` has one entry per flight date the annotator looked at, keyed by the sequence file's `frame_index`. In the app, a date counts as looked at once its photo loads on screen (a photo that fails to load doesn't count). Leave a date out if they never looked at it. An empty `annotations` list means they looked and there was nothing to mark. Looking at a date doesn't turn on the unsaved dot by itself, but it goes out with the next Save.
 - Each box is one annotation:
   - `label` is `bird` or `nest`. That's all the lab asked for on Sep 25.
   - `species` is optional: one of the lab's Label Studio species (`SPECIES` in `react/app/config/settings.ts`), or `null`. Eggs and anything else go in `note`.
   - `action` is `accepted` (a model box they said yes to), `rejected` (a model box they said no to), or `added` (a box they drew). Rejected boxes stay in the save so the lab can see what the model got wrong.
-  - `from_prediction` is the `prediction_id` of the model box it came from, and has to exist on that frame. It's `null` when the action is `added`.
+  - `from_prediction` is the `prediction_id` of the model box it came from, and has to exist on that frame. It's `null` when the action is `added`. A model box gets one verdict at most: a save that answers the same model box twice on a frame gets a 400.
   - `box_pct` is where the box ended up, in percents of the image like everywhere else. For an accepted box that may differ from the model's, if the annotator moved it.
   - `track_id` ties the same bird or nest together across dates. Boxes with the same `track_id` are the same thing. `null` means not linked.
   - `note` is free text and can be empty.
@@ -403,16 +412,40 @@ Check it, from the repo root with the API running and Dropbox connected (on Wind
 
 ```
 curl -i -X POST -H "Content-Type: application/json" --data @data/examples/6thBridge_2023_10.annotation.json http://127.0.0.1:5000/api/sequences/6thBridge_2023_10/annotations
-curl -i http://127.0.0.1:5000/api/sequences/6thBridge_2023_10/annotations
+curl -i "http://127.0.0.1:5000/api/sequences/6thBridge_2023_10/annotations?annotator=example"
 ```
 
-The first gives a 201 and the name of the new file. The second gives that file back. Open `6thBridge_2023_10` in the app and the saved boxes show up on Feb 22 and Mar 1.
+The first gives a 201 and the name of the new file, which ends in `_example.json` because that's the name in the example. The second gives that file back. To see it in the app, set your name to `example` and open `6thBridge_2023_10`. The saved boxes show up on Feb 22 and Mar 1.
+
+### Names
+
+There are no accounts, so a person is whatever name they typed. Names get cleaned to one spelling: lowercase letters, numbers, and hyphens. `Brier K`, `brier k`, and `BRIER_K` all become `brier-k`. `Sara H` becomes `sara-h`, which is not the same person as `sarah`. A name needs at least one letter or number and can be up to 40 characters. The cleaning is `annotator_slug` in `api/naming.py`, and the browser does the same thing in `react/app/services/annotator.ts`.
+
+A person's saves are the files ending in `_<name>.json`. So for a script, someone's newest save on a sequence is the last of those files by name.
+
+A typo makes a new person. If someone saved as `briar-k` and meant `brier-k`, those saves won't open under the right name. To fix it, rename the files in Dropbox so they end in `_brier-k.json`. The name inside the file stays what it was. The app goes by the file name.
+
+Saves from before names were added end in just the timestamp. They stay in Dropbox, but the app doesn't open them for anyone. To claim one, add `_<name>` before `.json` the same way.
+
+### Unsaved changes
+
+While you work, the app keeps your unsaved changes in the browser's local storage, under `nesttrack.draft.<sequence_id>.<name>`. It holds the same `frames` a save would, so opening the sequence again puts back exactly what Save would have saved. It's written after every change and removed once the boxes match your last save again, which is also what happens right after you Save.
+
+These never leave the browser. The lab only gets the work when someone clicks **Save**. They're tied to one browser, one name, and one address, so they won't follow you to another computer. If you saved the same sequence somewhere else in the meantime, the app still opens your unsaved changes and tells you a newer save exists. **Discard** opens that save.
+
+The browser's "Leave site?" box only shows when leaving would really cost something: the browser couldn't keep your changes (the text by Save turns red and says so), or a save is still sending or just failed.
+
+Two tabs on the same sequence share one set of unsaved changes. If one tab changes or saves them, the other tab says its changes are no longer kept, so save from that one before closing it.
+
+**Discard** doesn't erase the changes. It moves them to `nesttrack.aside.<sequence_id>.<name>`. To get them back, open the browser's dev tools, go to Application, then Local Storage, rename the key from `nesttrack.aside.` to `nesttrack.draft.`, and reload. There's one spare per sequence and name, and each new one replaces the last.
+
+Unsaved changes the app can't put back get set aside the same way, say because the sequence was re-imported with different dates. Renaming the key won't bring those back, since they still don't fit and the app sets them aside again. The JSON is still there to read by hand.
 
 ## Adding lab data
 
 You only need this to add **new** sequences. Everyday annotating doesn't.
 
-The real images come from Henry's Dropbox folder `Nest_track_CIS4301`, one folder per site. Each site folder has `birds10/geotiffs/` and `birds30/geotiffs/` with one GeoTIFF per flight date, and next to each a `birds10_predicts/` or `birds30_predicts/` folder with one CSV of the model's boxes per date plus a `summary.csv`. Students can't get UF Dropbox, so there's a copy on Jolina's UF OneDrive, and the link is in the team Discord.
+The real images come from Henry's Dropbox folder `Nest_track_CIS4301`, one folder per site. Each site folder has `birds10/geotiffs/` and `birds30/geotiffs/` with one GeoTIFF per flight date, and next to each a `birds10_predicts/` or `birds30_predicts/` folder with one CSV of the model's boxes per date plus a `summary.csv`.
 
 1. Download a site and unzip it into `lab_data/` at the repo root, so you have e.g. `lab_data/6thbridge/birds10/geotiffs/`.
 2. Make sure your API has connected to Dropbox at least once (Step 7). The import uses the same connection.
@@ -429,4 +462,4 @@ Each run converts the GeoTIFFs to JPEGs, uploads them to `<sequence_id>/crops/` 
 
 ## Status
 
-In active development. Browsing sequences, the timeline, Dropbox storage, and the annotation save and load API work. The annotation editor and hosting are next.
+In use for the Weecology lab's Everglades bird surveys. You can step through a spot's flight dates, check and fix the model's boxes, add your own, and save and load your work from Dropbox, with each annotator's saves kept under their own name. It runs as one program the lab hosts on its own server.

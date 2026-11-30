@@ -149,7 +149,7 @@ FLASK_SECRET_KEY=change_me
 
 | Chave | O que colocar | De onde vem |
 |---|---|---|
-| `DROPBOX_APP_KEY` | A chave do app do Dropbox | Peça ao Alvaro. Ele manda em particular |
+| `DROPBOX_APP_KEY` | A chave do app do Dropbox | No Dropbox App Console. Peça a quem administra o app do Dropbox |
 | `DROPBOX_APP_SECRET` | O segredo do app do Dropbox | Igual ao de cima |
 | `FLASK_SECRET_KEY` | Um texto aleatório e longo | Gere o seu, veja o 4c |
 | `DROPBOX_SCOPED_FOLDER` | Deixe como `Nest Track` | |
@@ -164,7 +164,7 @@ python -c "import secrets; print(secrets.token_hex(32))"
 
 Copie o texto que aparecer no lugar de `change_me`. Cada pessoa da equipe usa a sua. Ela assina o cookie que protege o login do Dropbox, então só precisa ser aleatória e privada.
 
-> Nunca cole o `api/.env` no Discord, num PR ou numa issue. Se algum segredo vazar, avise o Alvaro para ele ser trocado.
+> Nunca cole o `api/.env` em lugar público. Se algum segredo vazar, quem administra o app do Dropbox pode trocá-lo no App Console.
 
 ### Passo 5. Inicie a API
 
@@ -214,15 +214,19 @@ Deixe esse terminal aberto também.
 
 1. Acesse **http://localhost:5173/annotate**.
 2. A barra lateral mostra um botão azul **Connect Dropbox**. Clique nele.
-3. Abre uma janela pop-up na página de login do Dropbox. Entre com a **conta de Dropbox do NestTrack** (peça o login ao Alvaro). Não use o seu Dropbox pessoal.
+3. Abre uma janela pop-up na página de login do Dropbox. Entre com a **conta de Dropbox do NestTrack** (peça o login a quem a administra). Não use o seu Dropbox pessoal.
 4. Clique em **Allow** (ou **Permitir**, se o Dropbox estiver em português).
 5. O pop-up fecha sozinho. A barra lateral passa a mostrar **NestTrack Project** e a lista de sequências em **Sequences/sites**.
 
 Você só faz isso uma vez por máquina. A conexão continua valendo depois de reiniciar.
 
+Depois, digite o seu nome na caixa **Your name**, logo abaixo do cartão do Dropbox, e clique em **Set name**. Ele vai em todo salvamento que você fizer, e são os seus próprios salvamentos que abrem, então use sempre o mesmo nome. O navegador lembra dele.
+
 ### Passo 8. Use o app
 
 - Clique numa sequência da barra lateral, como `6thBridge_2023_10`. Abre a imagem da primeira data de voo, com a **Timeline** de todas as datas na parte de baixo.
+- **Não perder o lugar**: a barra de endereço guarda a sequência e a data, como `/annotate?sequence=6thBridge_2023_10&date=2023-02-17`. Recarregar a página ou colar o link leva para a mesma foto, e o botão **Voltar** do navegador vai para a sequência que estava aberta antes.
+- **Salvar**: as suas mudanças ficam guardadas no navegador enquanto você trabalha, então recarregar a página ou um travamento não apaga nada. Elas só chegam ao Dropbox quando você clica em **Save**. Uma sequência com mudanças não salvas ganha um ponto laranja na barra lateral, e **Discard** volta para o seu último salvamento.
 - **Trocar de data**: clique numa data da timeline, use os botões **‹** / **›** nas pontas dela, ou aperte **←** / **→**. **Home** e **End** pulam para a primeira e a última data.
 - **Selecionar várias datas**: **Shift**+clique seleciona um intervalo, **Ctrl**+clique adiciona ou remove uma data. O **×** no topo da timeline limpa a seleção.
 - **Zoom e movimento**: use a roda do mouse ou os botões **+** / **−** (ou **↑** / **↓**) para dar zoom, e arraste para mover a imagem. O botão de mira embaixo deles centraliza a imagem de novo.
@@ -281,7 +285,7 @@ Os testes da API ficam em `tests/`. Eles simulam o Dropbox, então não precisam
 python -m pytest
 ```
 
-Todos os testes devem passar, algo como `18 passed`.
+Todos os testes devem passar, algo como `60 passed`.
 
 Para checar o TypeScript do frontend:
 
@@ -308,6 +312,8 @@ npm run typecheck
 | `Address already in use` / porta 5000 ou 5173 ocupada | Um servidor antigo ainda está rodando | Aperte Ctrl+C no terminal dele. No macOS, o AirPlay Receiver usa a porta 5000: desligue em Ajustes do Sistema, Geral, AirDrop e Handoff |
 | Não consegue apagar ou recriar o `api/venv` no Windows ("access denied") | A API ainda está rodando e segurando os arquivos | Pare a API com Ctrl+C antes |
 | O `curl` no PowerShell se comporta de um jeito estranho | No PowerShell, `curl` é um apelido para `Invoke-WebRequest` | Use `curl.exe` |
+| Uma sequência abre só com as caixas do modelo, mas você já tinha salvado | O seu nome está escrito diferente de quando você salvou, ou o salvamento é de antes de os salvamentos terem nome | Confira o nome em **Annotating as**. O cartão lista os nomes que têm salvamentos naquela sequência. Veja "Nomes" em "Anotações salvas" |
+| As suas mudanças não salvas não voltaram | Elas ficam guardadas em um navegador, com um nome, em um endereço | Use o mesmo navegador e computador, o mesmo nome e o mesmo endereço (`localhost:5173`, não `127.0.0.1:5173`). Uma janela anônima esquece tudo ao fechar, e limpar os dados do site no navegador apaga as mudanças |
 
 ---
 
@@ -335,7 +341,7 @@ Nest Track/                     # DROPBOX_SCOPED_FOLDER
 │   ├── crops/                  # um JPEG por data de voo
 │   │   └── 6thBridge_02_17_2023__same_area.jpg
 │   └── annotations/            # um arquivo por salvamento, criada no primeiro salvamento
-│       └── 20261115T235124683000Z.json
+│       └── 20261115T235124683000Z_brier-k.json   # quando foi salvo, e de quem é
 ├── 6thBridge_2023_30/
 │   └── ...
 └── _raw/                       # dados brutos do laboratório; pastas que começam com _ são ignoradas pela API
@@ -347,14 +353,17 @@ A pasta `data/` do repositório guarda cópias locais antigas dos arquivos de se
 
 ## Anotações salvas
 
-O que o anotador salva fica separado do material de partida. `GET /api/sequences/<id>` só entrega os frames e as caixas do modelo. O trabalho do anotador passa por duas rotas:
+O que o anotador salva fica separado do material de partida. `GET /api/sequences/<id>` só entrega os frames e as caixas do modelo. O trabalho do anotador passa por três rotas:
 
-- `POST /api/sequences/<id>/annotations` recebe um salvamento e grava no Dropbox em `<id>/annotations/<timestamp utc>.json`. Cada envio cria um arquivo novo, então duas pessoas trabalhando no mesmo ponto nunca sobrescrevem uma à outra. Um salvamento que não segue o formato abaixo recebe 400 com um `error` dizendo o que está errado.
-- `GET /api/sequences/<id>/annotations` devolve o mais recente desses arquivos, ou 204 sem corpo quando ninguém salvou nada ainda.
+- `POST /api/sequences/<id>/annotations` recebe um salvamento e grava no Dropbox em `<id>/annotations/<timestamp utc>_<nome>.json`. O nome é o `session.annotator` do salvamento, já limpo (veja "Nomes" abaixo). Cada envio cria um arquivo novo, então duas pessoas trabalhando no mesmo ponto nunca sobrescrevem uma à outra. Um salvamento que não segue o formato abaixo recebe 400 com um `error` dizendo o que está errado.
+- `GET /api/sequences/<id>/annotations?annotator=<nome>` devolve o salvamento mais recente daquela pessoa, ou 204 sem corpo quando ela não tem nenhum. Sem o `?annotator=`, devolve o salvamento mais recente de qualquer pessoa.
+- `GET /api/sequences/<id>/annotators` lista os nomes que têm salvamentos naquela sequência.
 
 Os salvamentos vão para o Dropbox, junto com os crops da sequência (veja "Organização no Dropbox" acima), então todo mundo vê os mesmos salvamentos, não importa em qual computador a API está rodando. Nada é gravado localmente. `data/examples/6thBridge_2023_10.annotation.json` é um exemplo completo de salvamento.
 
-No app, **Save** envia as caixas da tela como um novo salvamento e mostra se deu certo. **Model boxes** liga e desliga as caixas do modelo (ligadas por padrão), e o salvamento registra isso em `pre_labels_shown`. Abrir uma sequência carrega o salvamento mais recente. Se você tentar sair da página ou abrir outra sequência com edições não salvas, o app pergunta antes.
+No app, **Save** envia as caixas da tela como um novo salvamento com o seu nome e mostra se deu certo. **Model boxes** liga e desliga as caixas do modelo (ligadas por padrão). Enquanto estão desligadas, as setas, Enter, Delete e **Select** também não chegam nelas. O salvamento registra `pre_labels_shown` como true se as caixas ficaram ligadas em algum momento desde que você abriu o ponto, então dar uma espiada e desligar de novo antes de salvar ainda conta. O botão fica do jeito que você deixou até você fechar a aba, então recarregar a página no meio de uma validação às cegas não liga as caixas de novo.
+
+Abrir uma sequência carrega o seu próprio salvamento mais recente. O salvamento de outra pessoa nunca abre para você, então duas pessoas podem fazer o mesmo ponto sem ver o trabalho uma da outra. Se você não tem salvamento ali, começa pelas caixas do modelo, e o cartão abaixo do seu nome lista de quem são os salvamentos que existem.
 
 Um salvamento fica assim:
 
@@ -363,7 +372,7 @@ Um salvamento fica assim:
   "schema_version": "0.2.0",
   "sequence_id": "6thBridge_2023_10",
   "session": {
-    "annotator": "briar",
+    "annotator": "brier-k",
     "opened_at": "2026-10-21T19:00:00Z",
     "submitted_at": "2026-10-21T19:04:30Z",
     "pre_labels_shown": true
@@ -388,13 +397,13 @@ Um salvamento fica assim:
 ```
 
 - `sequence_id` precisa ser igual ao da URL.
-- `session` diz quem fez e quando. `opened_at` e `submitted_at` estão em ISO 8601, em UTC, para podermos comparar com os horários de cada foto do laboratório. `pre_labels_shown` diz se as caixas do modelo estavam na tela. A validação às cegas roda com elas desligadas. `annotator` é opcional, já que não existem contas de usuário.
-- `frames` tem uma entrada por data de voo que o anotador mexeu, identificada pelo `frame_index` do arquivo da sequência. Deixe de fora uma data que ele nem olhou. Uma lista `annotations` vazia quer dizer que ele olhou e não havia nada para marcar.
+- `session` diz quem fez e quando. `opened_at` e `submitted_at` estão em ISO 8601, em UTC, para podermos comparar com os horários de cada foto do laboratório. `opened_at` é quando esse trabalho começou. Ele sobrevive a uma recarga da página, então o intervalo até `submitted_at` pode incluir pausas. `pre_labels_shown` diz se as caixas do modelo estiveram na tela em algum momento desse trabalho, não só na hora de salvar. A validação às cegas roda com elas desligadas o tempo todo. `annotator` é quem fez o salvamento. O app sempre envia. A API ainda aceita um salvamento sem nome, então um script não precisa de um, e o arquivo desse salvamento é só `<timestamp utc>.json`.
+- `frames` tem uma entrada por data de voo que o anotador olhou, identificada pelo `frame_index` do arquivo da sequência. No app, uma data conta como olhada quando a foto dela carrega na tela (uma foto que não carrega não conta). Deixe de fora uma data que ele nem olhou. Uma lista `annotations` vazia quer dizer que ele olhou e não havia nada para marcar. Só olhar uma data não acende o ponto de alterações não salvas, mas ela vai junto no próximo Save.
 - Cada caixa é uma anotação:
   - `label` é `bird` (ave) ou `nest` (ninho). Foi só isso que o laboratório pediu em 25 de setembro.
   - `species` é opcional: uma das espécies do Label Studio do laboratório (`SPECIES` em `react/app/config/settings.ts`), ou `null`. Ovos e qualquer outra coisa vão em `note`.
   - `action` é `accepted` (uma caixa do modelo que ele aprovou), `rejected` (uma caixa do modelo que ele recusou) ou `added` (uma caixa que ele desenhou). As caixas recusadas continuam no salvamento, para o laboratório ver onde o modelo errou.
-  - `from_prediction` é o `prediction_id` da caixa do modelo de onde a anotação veio, e precisa existir naquele frame. É `null` quando a ação é `added`.
+  - `from_prediction` é o `prediction_id` da caixa do modelo de onde a anotação veio, e precisa existir naquele frame. É `null` quando a ação é `added`. Cada caixa do modelo recebe no máximo um veredito: um salvamento que responde a mesma caixa do modelo duas vezes no mesmo frame recebe um 400.
   - `box_pct` é onde a caixa ficou, em porcentagem da imagem como em todo o resto. Numa caixa aceita, pode ser diferente da do modelo se o anotador a moveu.
   - `track_id` liga a mesma ave ou o mesmo ninho entre datas diferentes. Caixas com o mesmo `track_id` são a mesma coisa. `null` quer dizer sem ligação.
   - `note` é texto livre e pode ficar vazio.
@@ -403,16 +412,40 @@ Para testar, na raiz do repositório, com a API rodando e o Dropbox conectado (n
 
 ```
 curl -i -X POST -H "Content-Type: application/json" --data @data/examples/6thBridge_2023_10.annotation.json http://127.0.0.1:5000/api/sequences/6thBridge_2023_10/annotations
-curl -i http://127.0.0.1:5000/api/sequences/6thBridge_2023_10/annotations
+curl -i "http://127.0.0.1:5000/api/sequences/6thBridge_2023_10/annotations?annotator=example"
 ```
 
-O primeiro responde 201 e o nome do arquivo novo. O segundo devolve esse arquivo. Abra `6thBridge_2023_10` no app e as caixas salvas aparecem em 22 de fevereiro e 1º de março.
+O primeiro responde 201 e o nome do arquivo novo, que termina em `_example.json` porque esse é o nome que está no exemplo. O segundo devolve esse arquivo. Para ver no app, defina o seu nome como `example` e abra `6thBridge_2023_10`. As caixas salvas aparecem em 22 de fevereiro e 1º de março.
+
+### Nomes
+
+Não existem contas, então uma pessoa é o nome que ela digitou. Os nomes são limpos para uma grafia só: letras minúsculas, números e hífens. `Brier K`, `brier k` e `BRIER_K` viram `brier-k`. `Sara H` vira `sara-h`, que não é a mesma pessoa que `sarah`. Um nome precisa de pelo menos uma letra ou número e pode ter até 40 caracteres. A limpeza é a função `annotator_slug` em `api/naming.py`, e o navegador faz a mesma coisa em `react/app/services/annotator.ts`.
+
+Os salvamentos de uma pessoa são os arquivos que terminam em `_<nome>.json`. Então, para um script, o salvamento mais recente de alguém numa sequência é o último desses arquivos pelo nome.
+
+Um erro de digitação cria uma pessoa nova. Se alguém salvou como `briar-k` e queria `brier-k`, esses salvamentos não abrem com o nome certo. Para corrigir, renomeie os arquivos no Dropbox para terminarem em `_brier-k.json`. O nome dentro do arquivo continua como estava. O app vai pelo nome do arquivo.
+
+Os salvamentos de antes de os nomes existirem terminam só com o timestamp. Eles continuam no Dropbox, mas o app não abre para ninguém. Para ficar com um deles, coloque `_<nome>` antes de `.json` do mesmo jeito.
+
+### Mudanças não salvas
+
+Enquanto você trabalha, o app guarda as suas mudanças não salvas no armazenamento local do navegador, em `nesttrack.draft.<sequence_id>.<nome>`. Ele guarda os mesmos `frames` de um salvamento, então abrir a sequência de novo traz de volta exatamente o que o Save teria salvado. Ele é gravado depois de cada mudança e removido quando as caixas voltam a ser iguais ao seu último salvamento, que é também o que acontece logo depois de você salvar.
+
+Essas mudanças nunca saem do navegador. O laboratório só recebe o trabalho quando alguém clica em **Save**. Elas ficam presas a um navegador, um nome e um endereço, então não acompanham você em outro computador. Se você salvou a mesma sequência em outro lugar nesse meio tempo, o app ainda abre as suas mudanças não salvas e avisa que existe um salvamento mais novo. **Discard** abre esse salvamento.
+
+O aviso "Sair do site?" do navegador só aparece quando sair custaria alguma coisa de verdade: o navegador não conseguiu guardar as suas mudanças (o texto junto ao Save fica vermelho e avisa), ou um salvamento ainda está sendo enviado ou acabou de falhar.
+
+Duas abas na mesma sequência dividem as mesmas mudanças não salvas. Se uma aba muda ou salva, a outra avisa que as mudanças dela não estão mais guardadas, então salve por essa aba antes de fechá-la.
+
+**Discard** não apaga as mudanças. Ele move para `nesttrack.aside.<sequence_id>.<nome>`. Para recuperar, abra as ferramentas de desenvolvedor do navegador, vá em Application, depois Local Storage, renomeie a chave de `nesttrack.aside.` para `nesttrack.draft.` e recarregue a página. Existe uma reserva por sequência e nome, e cada nova substitui a anterior.
+
+Mudanças não salvas que o app não consegue trazer de volta também vão para essa reserva, por exemplo quando a sequência foi importada de novo com datas diferentes. Renomear a chave não traz essas de volta, porque elas continuam não encaixando e o app coloca na reserva de novo. O JSON continua lá para ser lido à mão.
 
 ## Adicionando dados do laboratório
 
 Você só precisa disso para adicionar sequências **novas**. Para anotar no dia a dia, não.
 
-As imagens reais vêm da pasta de Dropbox do Henry, `Nest_track_CIS4301`, com uma pasta por local. Cada pasta de local tem `birds10/geotiffs/` e `birds30/geotiffs/`, com um GeoTIFF por data de voo, e ao lado de cada uma uma pasta `birds10_predicts/` ou `birds30_predicts/` com um CSV das caixas do modelo por data, além de um `summary.csv`. Estudantes não têm acesso ao Dropbox da UF, então há uma cópia no OneDrive da UF da Jolina, e o link está no Discord da equipe.
+As imagens reais vêm da pasta de Dropbox do Henry, `Nest_track_CIS4301`, com uma pasta por local. Cada pasta de local tem `birds10/geotiffs/` e `birds30/geotiffs/`, com um GeoTIFF por data de voo, e ao lado de cada uma uma pasta `birds10_predicts/` ou `birds30_predicts/` com um CSV das caixas do modelo por data, além de um `summary.csv`.
 
 1. Baixe um local e descompacte em `lab_data/` na raiz do repositório, para ficar, por exemplo, `lab_data/6thbridge/birds10/geotiffs/`.
 2. Confira se a sua API já conectou ao Dropbox pelo menos uma vez (passo 7). A importação usa a mesma conexão.
@@ -429,4 +462,4 @@ Cada execução converte os GeoTIFFs em JPEGs, envia para `<sequence_id>/crops/`
 
 ## Status
 
-Em desenvolvimento ativo. Navegar pelas sequências, a timeline, o armazenamento no Dropbox e a API de salvar e carregar anotações já funcionam. Os próximos passos são o editor de anotações e a hospedagem.
+Em uso nos levantamentos de aves do Everglades do laboratório Weecology. Dá para percorrer as datas de voo de um ponto, conferir e corrigir as caixas do modelo, adicionar as suas, e salvar e carregar o trabalho no Dropbox, com os salvamentos de cada anotador guardados sob o próprio nome. Roda como um único programa que o laboratório hospeda no próprio servidor.

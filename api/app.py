@@ -25,12 +25,15 @@ from dropbox_client import (
     finish_auth,
     disconnect,
 )
-from naming import CROP_FILE, SEQUENCE_ID
+from naming import ANNOTATOR_RULE, CROP_FILE, SEQUENCE_ID, annotator_slug
 
 FRONTEND_ORIGIN = os.environ.get("FRONTEND_ORIGIN", "http://localhost:5173")
 
-# Saves live on Dropbox at <sequence_id>/annotations/<timestamp>.json.
-SAVE_FILE = re.compile(r"\d{8}T\d{12}Z\.json")
+# Saves live on Dropbox at <sequence_id>/annotations/<timestamp>_<name>.json.
+# The name part is whose save it is, cleaned by annotator_slug. A save with no
+# name on it is just <timestamp>.json, which is what every save was before
+# names were added. Group 1 is the name.
+SAVE_FILE = re.compile(r"\d{8}T\d{12}Z(?:_([A-Za-z0-9]+(?:-[A-Za-z0-9]+)*))?\.json")
 
 app = Flask(__name__)
 # Signs the session cookie that carries the OAuth CSRF token between /auth/dropbox and the callback.
@@ -184,8 +187,12 @@ def annotation_error(body, sequence):
             return f"session.{key} must be a timestamp string"
     if not isinstance(session.get("pre_labels_shown"), bool):
         return "session.pre_labels_shown must be true or false"
-    if "annotator" in session and not isinstance(session["annotator"], str):
-        return "session.annotator must be a string"
+    if "annotator" in session:
+        if not isinstance(session["annotator"], str):
+            return "session.annotator must be a string"
+        # The name ends up in the file name, so it has to clean to something.
+        if annotator_slug(session["annotator"]) is None:
+            return f"session.annotator {ANNOTATOR_RULE}"
     frames = body.get("frames")
     if not isinstance(frames, list):
         return "frames must be a list"
@@ -205,22 +212,77 @@ def annotation_error(body, sequence):
         seen_frames.add(index)
         if not isinstance(frame.get("annotations"), list):
             return f"frame {index}: annotations must be a list"
+        # One verdict per model box. Two would say it's a bird and not a bird,
+        # or count the same bird twice when scoring.
+        answered = set()
         for box in frame["annotations"]:
             error = box_error(box, predictions[index], seen_ids)
             if error:
                 return f"frame {index}: {error}"
+            source = box["from_prediction"]
+            if source is not None:
+                if source in answered:
+                    return f"frame {index}: {box['annotation_id']}: {source} already has a verdict in this save"
+                answered.add(source)
     return None
+
+
+def saves_in(file_names, annotator=None):
+    """Pick the save files out of a folder listing, oldest first.
+
+    With an annotator (already cleaned by annotator_slug), only that person's
+    saves. Files are named by UTC timestamp, so sorting the names sorts by time.
+    """
+    saves = []
+    for name in file_names:
+        match = SAVE_FILE.fullmatch(name)
+        if not match:
+            continue
+        # Dropbox keeps whatever capitals a hand-renamed file has, so compare in lowercase.
+        owner = (match.group(1) or "").lower()
+        if annotator is None or owner == annotator:
+            saves.append(name)
+    return sorted(saves)
 
 
 @app.get("/api/sequences/<sequence_id>/annotations")
 def latest_annotations(sequence_id):
-    """Return the newest save for this sequence, or 204 when nobody has saved one."""
+    """Return the newest save for this sequence, or 204 when there is none.
+
+    With ?annotator=<name>, only that person's saves count, so two people on
+    the same spot each get their own work back. Without it, the newest save
+    from anyone.
+    """
+    annotator = None
+    if "annotator" in request.args:
+        annotator = annotator_slug(request.args["annotator"])
+        if annotator is None:
+            return jsonify({"error": f"annotator {ANNOTATOR_RULE}"}), 400
     load_sequence(sequence_id)
-    # Files are named by UTC timestamp, so sorting the names sorts by time.
-    saves = sorted(name for name in list_files(f"{sequence_id}/annotations") if SAVE_FILE.fullmatch(name))
+    saves = saves_in(list_files(f"{sequence_id}/annotations"), annotator)
     if not saves:
         return "", 204
     return read_json(f"{sequence_id}/annotations/{saves[-1]}")
+
+
+@app.get("/api/sequences/<sequence_id>/annotators")
+def list_annotators(sequence_id):
+    """Return the names that have saves on this sequence, sorted.
+
+    The app shows these when a spot has no save under your name, which is how
+    a misspelled name gets noticed. Saves with no name on them are left out.
+
+    This is one folder listing and nothing else, so a sequence with no saves
+    and a sequence that doesn't exist both give an empty list.
+    """
+    if not SEQUENCE_ID.fullmatch(sequence_id):
+        abort(404)
+    names = set()
+    for name in list_files(f"{sequence_id}/annotations"):
+        match = SAVE_FILE.fullmatch(name)
+        if match and match.group(1):
+            names.add(match.group(1).lower())
+    return jsonify(sorted(names))
 
 
 @app.post("/api/sequences/<sequence_id>/annotations")
@@ -236,7 +298,13 @@ def save_annotations(sequence_id):
         return jsonify({"error": error}), 400
 
     # Each save is a new file next to the sequence's crops, so older saves stay.
-    name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ") + ".json"
+    # The annotator's name goes in the file name too, so finding one person's
+    # newest save takes a folder listing, not a download of every file.
+    name = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    annotator = annotator_slug(annotation["session"].get("annotator"))
+    if annotator:
+        name += f"_{annotator}"
+    name += ".json"
     write_json(f"{sequence_id}/annotations/{name}", annotation)
     return jsonify({"saved": name}), 201
 

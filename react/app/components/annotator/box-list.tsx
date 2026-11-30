@@ -13,6 +13,19 @@ type SourceFilter = "all" | "annotation" | "prediction"
 type RejectFilter = "rejected" | "current"
 
 
+// True while the keys are going into a text field or a dropdown. Without this
+// check, Backspace in a note or a name would reject the selected boxes.
+function isTyping(event: KeyboardEvent): boolean {
+  const target = event.target as HTMLElement | null;
+  return target !== null && (
+    target.tagName === "INPUT" ||
+    target.tagName === "TEXTAREA" ||
+    target.tagName === "SELECT" ||
+    target.isContentEditable
+  );
+}
+
+
 export function BoxList(){
   const { selectedSequence, activeFrame, selectedFrames, holdControl, addAnnotations, updateAnnotations, deleteAnnotations } = useSequence();
   const { setFocusLocation, showPredictions } = useViewer();
@@ -88,12 +101,14 @@ export function BoxList(){
 
   // Rejects selected predictions and annotations, deletes permanently if they are already reviewed or rejected
   const handleReject = useCallback(() => {
+    // Hidden model boxes can't be answered. In a blind check they stay hidden.
+    const chosenPredictions = showPredictions ? selectedPredictions : [];
     if (latestIndex && latestIndex.current){
-      latestIndex.current -= selectedAnnotations.length + selectedPredictions.length;
+      latestIndex.current -= selectedAnnotations.length + chosenPredictions.length;
     }
     const preds = viewFilter === "current"
-      ? new Map([[activeFrame, selectedPredictions]])
-      : groupPreds(selectedPredictions);
+      ? new Map([[activeFrame, chosenPredictions]])
+      : groupPreds(chosenPredictions);
 
     const anns = viewFilter === "current"
       ? new Map([[activeFrame, selectedAnnotations]])
@@ -114,6 +129,9 @@ export function BoxList(){
     } else {
       deleteAnnotations(anns, preds);
     }
+    // The model boxes are answered now, so they leave the selection. Another
+    // press of Delete has nothing left to act on.
+    setSelectedPredictions([]);
   }, [
     viewFilter,
     activeFrame,
@@ -121,6 +139,7 @@ export function BoxList(){
     selectedAnnotations,
     rejectFilter,
     selectedSequence,
+    showPredictions,
     addAnnotations,
     updateAnnotations,
     deleteAnnotations
@@ -130,9 +149,10 @@ export function BoxList(){
 
   // Approves predictions and restores rejected annotations
   const handleApprove = useCallback(() => {
+    const chosenPredictions = showPredictions ? selectedPredictions : [];
     const preds = viewFilter === "current"
-      ? new Map([[activeFrame, selectedPredictions]])
-      : groupPreds(selectedPredictions);
+      ? new Map([[activeFrame, chosenPredictions]])
+      : groupPreds(chosenPredictions);
 
     const newAnns = new Map<number, Annotation[]>();
     const selectAnns = [];
@@ -157,16 +177,20 @@ export function BoxList(){
     
     if (sourceFilter === "all") {
       setSelectedAnnotations(selectAnns);
-      setSelectedPredictions([]);
     }
-    
+    // Same as reject: answered model boxes leave the selection, so a second
+    // Enter can't accept them again.
+    setSelectedPredictions([]);
+
   }, [
     viewFilter,
     activeFrame,
     selectedPredictions,
     selectedAnnotations,
     rejectFilter,
+    sourceFilter,
     selectedSequence,
+    showPredictions,
     addAnnotations,
     updateAnnotations
   ]);
@@ -205,15 +229,18 @@ export function BoxList(){
   // Keyboard controls for arrow key up and down moving between boxes
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (isTyping(event)) return;
       if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
       event.preventDefault();
 
+      // Hidden model boxes aren't in the list, so the arrows skip them too.
+      const shownPredictions = showPredictions ? activePredictions : [];
       const items =
         sourceFilter === "annotation"
           ? activeAnnotations
           : sourceFilter === "prediction"
-            ? activePredictions
-            : [...activeAnnotations, ...activePredictions];
+            ? shownPredictions
+            : [...activeAnnotations, ...shownPredictions];
 
       if (items.length === 0) return;
 
@@ -234,13 +261,22 @@ export function BoxList(){
     window.addEventListener("keydown", handleKeyDown);
 
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [sourceFilter, activeAnnotations, activePredictions, handleSelect]);
+  }, [sourceFilter, activeAnnotations, activePredictions, showPredictions, handleSelect]);
+
+
+
+  // Turning the model boxes off drops them from the selection, so nothing
+  // hidden can be accepted or rejected.
+  useEffect(() => {
+    if (!showPredictions) setSelectedPredictions([]);
+  }, [showPredictions]);
 
 
 
   // Keyboard controls for approving and rejecting and clearing
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (isTyping(event)) return;
       if (event.key === "Enter"){
           event.preventDefault();
           handleApprove();

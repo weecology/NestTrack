@@ -4,6 +4,7 @@ import type { Annotation } from "~/types/sequence";
 import { useAnnotations } from "./contexts/useAnnotations";
 import { useSequence } from "./contexts/useSequence";
 import { groupAnns } from "~/services/annIds";
+import { hasArea, trimToImage } from "~/services/annotations";
 import { SPECIES } from "~/config/settings";
 
 interface BoxEditProps {
@@ -131,6 +132,15 @@ export function BoxEdit({ onClose }: BoxEditProps) {
       if (changes.track_id === "") {
         changes.track_id = null;
       }
+    }
+
+    // Typed coordinates get cut to the image. Ones that leave no box at all
+    // (a zero or negative size, or entirely off the photo) are ignored, and
+    // the box keeps where it was.
+    if (changes.box_pct) {
+      const trimmed = trimToImage(changes.box_pct);
+      if (hasArea(trimmed)) changes.box_pct = trimmed;
+      else delete changes.box_pct;
     }
 
     if (Object.keys(changes).length > 0) {

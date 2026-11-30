@@ -12,7 +12,7 @@ import { BOX_EDIT } from "~/config/settings";
 
 
 export function Viewer() {
-  const { selectedSequence, activeFrame } = useSequence();
+  const { selectedSequence, activeFrame, markViewed } = useSequence();
   const { viewerMode, focusLocation, showPredictions } = useViewer();
   const { activeAnnotations, activePredictions } = useAnnotations();
   const { editHandleScaleThreshold, borderMin, borderMax, borderScaleDirection, borderScaleFactor } = BOX_EDIT;
@@ -123,6 +123,10 @@ export function Viewer() {
                     width: event.currentTarget.naturalWidth,
                     height: event.currentTarget.naturalHeight,
                   });
+
+                  // The photo is on screen, so this date counts as looked at.
+                  // A photo that fails to load doesn't count.
+                  if (selectedSequence) markViewed(selectedSequence.sequence_id, frame.frame_index);
                 }}
                 onError={() => {
                   if (currentUrlRef.current !== imageUrl) return;
