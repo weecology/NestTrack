@@ -50,6 +50,7 @@ export function BoxButton({ source, activeButtonRef, select, index, handleApprov
           {source.action !== "accepted" &&
           <button
             onClick={(e) => {e.stopPropagation(); handleApprove();}}
+            title={`${source.action === "reviewed" ? "Add Copy" : source.action === "rejected" ? "Restore" : "Approve"} (Enter)`}
             className="flex items-center bg-[rgba(34,197,94,0.12)] hover:bg-[rgba(34,197,94,0.2)] px-1.5 py-0.5 rounded-sm transition-colors"
           >
             <p className="font-['Inter:Semi_Bold'] font-semibold text-[#22c55e] text-[10px] whitespace-nowrap">
@@ -61,6 +62,7 @@ export function BoxButton({ source, activeButtonRef, select, index, handleApprov
           {isAnnotation && source.action !== "rejected" &&
           <button
           onClick={(e) => {e.stopPropagation(); setShowBoxEdit(prev => !prev);}}
+          title="Edit box"
           className="flex items-center bg-[rgba(245,158,11,0.12)] hover:bg-[rgba(245,158,11,0.2)] px-1.5 py-0.5 rounded-sm transition-colors"
           >
             <p className="font-['Inter:Semi_Bold'] font-semibold text-[#f59e0b] text-[10px] whitespace-nowrap">
@@ -71,6 +73,7 @@ export function BoxButton({ source, activeButtonRef, select, index, handleApprov
 
           <button
           onClick={(e) => {e.stopPropagation(); handleReject();}}
+          title={`${source.action === "rejected" || source.action === "reviewed" ? "Delete Permanently" : "Reject"} (Delete)`}
           className="flex items-center bg-[rgba(239,68,68,0.12)] hover:bg-[rgba(239,68,68,0.2)] px-1.5 py-0.5 rounded-sm transition-colors ml-auto"
           >
             <p className="font-['Inter:Semi_Bold'] font-semibold text-[#ef4444] text-[10px] whitespace-nowrap">
