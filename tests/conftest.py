@@ -12,6 +12,14 @@ with pytest.MonkeyPatch.context() as patch:
     import app as api_app
     import dropbox_client
 
+
+@pytest.fixture(autouse=True)
+def isolate_dropbox_state(monkeypatch, tmp_path):
+    monkeypatch.setattr(dropbox_client, "_TOKEN_FILE", tmp_path / ".dropbox_token")
+    monkeypatch.setattr(dropbox_client, "_dbx", None)
+    monkeypatch.setattr(dropbox_client, "_link_cache", {})
+
+
 @pytest.fixture(autouse=True)
 def prevent_network(monkeypatch):
     def blocked(*args, **kwargs):
@@ -19,6 +27,7 @@ def prevent_network(monkeypatch):
 
     monkeypatch.setattr(dropbox_client, "_get_client", blocked)
     monkeypatch.setattr(requests.sessions.Session, "request", blocked)
+
 
 @pytest.fixture
 def client(monkeypatch):

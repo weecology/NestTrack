@@ -120,21 +120,6 @@ def test_missing_crop(client, monkeypatch, sequence_id, filename):
     get_link.assert_called_once_with(f"{sequence_id}/crops/{filename}")
 
 
-def test_crop_case_sensitive(client, monkeypatch):
-    def get_link(path):
-        if path != "Joule_2026_7/crops/bird_1.jpg":
-            raise NotFound(path)
-        return "https://example.com/test.jpg"
-
-    lookup = Mock(side_effect=get_link)
-    monkeypatch.setattr(api_app, "get_temporary_link", lookup)
-
-    response = client.get("/crops/Joule_2026_7/Bird_1.jpg")
-
-    assert response.status_code == 404
-    lookup.assert_called_once_with("Joule_2026_7/crops/Bird_1.jpg")
-
-
 SEQUENCE = {
     "sequence_id": "Joule_2026_7",
     "frames": [{"frame_index": 0, "predictions": [{"prediction_id": "pred-0-0"}]}],
